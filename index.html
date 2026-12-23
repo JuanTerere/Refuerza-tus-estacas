@@ -1007,7 +1007,7 @@
     }
 
     function enterApp(partId) {
-      if (!isMaster && db.participaciones.find(p => p.id === partId).camp !== getActiveCampForDate()) return showToast('Ese campamento todavía no está habilitado.');
+      if (!isMaster && !isPreviewCI(partId.split('_')[0]) && db.participaciones.find(p => p.id === partId).camp !== getActiveCampForDate()) return showToast('Ese campamento todavía no está habilitado.');
       session = { mode: 'user', partId, activeDay: 1 };
       const part = db.participaciones.find(p => p.id === partId);
       const user = db.campamentistas[part.ci];
@@ -1543,7 +1543,7 @@
       $('staffCamp').value = staff.camp; $('staffDia').value = staff.dia; renderStaff();
     }
     function staffChange() { staff.camp = $('staffCamp').value; staff.dia = +$('staffDia').value; renderStaff(); }
-    function staffParts() { return db.participaciones.filter(p => p.camp === staff.camp); }
+    function staffParts() { return db.participaciones.filter(p => p.camp === staff.camp && !db.campamentistas[p.ci].preview); }
     function setStaffTab(t) { staff.tab = t; renderStaff(); }
     function renderStaff() {
       const ps = staffParts(), pres = ps.filter(p => hasAtt(p.id, staff.dia)).length, pct = ps.length ? Math.round(pres / ps.length * 100) : 0;
@@ -2000,7 +2000,7 @@
       $('campPickerButtons').className = 'space-y-2 w-full';
       $('campPickerButtons').innerHTML = (act ? '' : `<p class="text-xs text-alert">${nextCampText()}</p>`) + Object.entries(CAMP_META).map(([code, m]) => {
         const part = db.participaciones.find(p => p.id === `${ci}_${code}`);
-        const right = part && code === act ? `<button onclick="enterApp('${part.id}')" class="${BTN_P}">Entrar</button>`
+        const right = part && (code === act || isPreviewCI(ci)) ? `<button onclick="enterApp('${part.id}')" class="${BTN_P}">Entrar</button>`
           : part ? `<span class="text-[11px] font-bold text-sandText/70 text-right">${t > m.end ? 'Finalizado' : 'Se habilita<br>el ' + formatShortDate(m.start)}</span>`
           : `<button onclick="inscribirCI('${ci}','${code}')" class="${BTN_P}">Inscribirme</button>`;
         return `<div class="${CARD} p-3 flex items-center justify-between gap-3 ${code === act ? 'border-jungleGlow/60' : ''}"><div><p class="font-bold text-cream text-sm">${m.name} ${code === act ? '<span class="text-firm text-[10px]">● ACTIVO</span>' : ''}</p><p class="text-[11px] text-sandText/80">${formatShortDate(m.start)} al ${formatShortDate(m.end)}${part ? ' · ✓ Inscripto' : ''}</p></div>${right}</div>`;
@@ -2029,7 +2029,7 @@
       const user = db.campamentistas[part.ci], mine = db.participaciones.filter(p => p.ci === part.ci), t = todayStr();
       const days = [1, 2].map(d => ({ d, date: getDayDateStr(part.camp, d), a: hasAtt(part.id, d), open: attOpen(part.camp, d) }));
       const chip = x => x.a ? '<span class="text-firm font-bold">Presente ✓</span>' : x.open ? '<span class="text-alert font-bold">Hoy · pendiente</span>' : x.date < t ? '<span class="text-danger font-bold">Cerrado</span>' : `<span class="text-sandText/70 font-bold">Se habilita el ${formatShortDate(x.date)}</span>`;
-      const qr = days.some(x => x.open) ? `<button onclick="openQR()" class="w-full py-4 rounded-2xl bg-jungleGlow text-jungleDeep font-extrabold text-base shadow-lg">🎟️ Mi QR de asistencia</button><p class="text-[11px] text-alert text-center">Válido hoy hasta las 23:59</p>`
+      const qr = (days.some(x => x.open) || isPreview()) ? `<button onclick="openQR()" class="w-full py-4 rounded-2xl bg-jungleGlow text-jungleDeep font-extrabold text-base shadow-lg">🎟️ Mi QR de asistencia</button><p class="text-[11px] text-alert text-center">Válido hoy hasta las 23:59</p>`
         : `<div class="${CARD} p-3 text-center text-xs text-sandText/80">🔒 Tu QR se habilita el día del evento (${formatShortDate(days[0].date)} y ${formatShortDate(days[1].date)}) y se cierra ese mismo día a las 23:59.</div>`;
       const camps = Object.entries(CAMP_META).map(([code, m]) => {
         const ins = mine.find(p => p.camp === code);
@@ -2044,8 +2044,8 @@
     openQR = function () {
       const part = db.participaciones.find(p => p.id === session.partId); if (!part) return;
       const d = [1, 2].find(x => attOpen(part.camp, x));
-      if (!d) return showToast('Tu QR se habilita solo el día del evento.');
-      openQR0(); const s = $('qrStatus'); if (s) s.insertAdjacentHTML('beforebegin', `<p class="text-[11px] font-bold text-amber-700">Día ${d} · válido hoy hasta las 23:59</p>`);
+      if (!d && !isPreview()) return showToast('Tu QR se habilita solo el día del evento.');
+      openQR0(); const s = $('qrStatus'); if (s) s.insertAdjacentHTML('beforebegin', `<p class="text-[11px] font-bold text-amber-700">${d ? 'Día ' + d + ' · válido hoy hasta las 23:59' : 'Vista previa · no vale para asistencia'}</p>`);
     };
     handleStaffLogin = after(handleStaffLogin, () => {
       if (session.mode !== 'staff') return; const c = getActiveCampForDate(); if (!c) return;
@@ -2107,7 +2107,7 @@
     let F = { camp: 'ALL', co: 'ALL', suc: 'ALL', dep: 'ALL', pv: 'ALL' }, perfView = 'persona', perfGroup = 'camp';
     const uOf = p => db.campamentistas[p.ci];
     function admParts() {
-      return db.participaciones.filter(p => { const u = uOf(p); return (F.camp === 'ALL' || p.camp === F.camp) && (F.co === 'ALL' || u.company === F.co) && (F.suc === 'ALL' || u.sucursal === F.suc) && (F.dep === 'ALL' || u.dep === F.dep) && (F.pv === 'ALL' || (F.pv === 'si') === !!u.primeraVez); });
+      return db.participaciones.filter(p => { const u = uOf(p); return !u.preview && (F.camp === 'ALL' || p.camp === F.camp) && (F.co === 'ALL' || u.company === F.co) && (F.suc === 'ALL' || u.sucursal === F.suc) && (F.dep === 'ALL' || u.dep === F.dep) && (F.pv === 'ALL' || (F.pv === 'si') === !!u.primeraVez); });
     }
     function setF(k, v) { F[k] = v; if (k === 'camp') $('adminCampFilter').value = v; log(`Filtró el panel: ${k} = ${v}`); renderAdmin(); }
     function renderAdminFilters() {
@@ -2297,6 +2297,20 @@
     };
     const renderAdminV7_0 = renderAdminV7;
     renderAdminV7 = function () { renderAdminV7_0(); $('adminV7').insertAdjacentHTML('afterbegin', inscHTML()); };
+
+    // ================= v9: perfil abierto (vista previa) =================
+    // CI 1111111 / contraseña demo. Ve todo el contenido sin importar la fecha y NO cuenta en los números del Comité.
+    const PREVIEW_CI = '1111111';
+    db.campamentistas[PREVIEW_CI] = db.campamentistas[PREVIEW_CI] || { ci: PREVIEW_CI, pass: 'demo', name: 'Perfil Abierto (vista previa)', email: '', company: 'Chacomer SAE', sector: 'Vista previa', dep: 'Vista previa', sucursal: 'Asunción', primeraVez: false, phone: '+595981000000', preview: true };
+    ['CAMP1', 'CAMP2', 'CAMP3'].forEach(c => { if (!db.participaciones.find(p => p.id === PREVIEW_CI + '_' + c)) db.participaciones.push({ id: PREVIEW_CI + '_' + c, ci: PREVIEW_CI, camp: c, team: null }); });
+    saveDB();
+    const isPreviewCI = ci => !!(db.campamentistas[ci] && db.campamentistas[ci].preview);
+    const isPreview = () => { const p = session && session.mode === 'user' && db.participaciones.find(x => x.id === session.partId); return !!p && isPreviewCI(p.ci); };
+    const isDayUnlocked0 = isDayUnlocked;
+    isDayUnlocked = (camp, day) => isPreview() || isDayUnlocked0(camp, day);
+    const pedirAyuda0 = pedirAyuda;
+    pedirAyuda = t => isPreview() ? showToast('Vista previa: este pedido no se envía a los capellanes.') : pedirAyuda0(t);
+    enterApp = after(enterApp, () => { if (isPreview()) $('headerSub').textContent = 'Vista previa · todo abierto'; });
 
     // Inicialización
     renderInstall();
