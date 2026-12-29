@@ -332,50 +332,17 @@
 
           <div id="devoContentBody" class="p-5 space-y-5">
             <p class="text-xs sm:text-sm text-sandText/90 leading-relaxed bg-jungleDeep/60 p-3.5 rounded-xl border-l-4 border-jungleGlow">
-              Leé el devocional completo en tu <strong class="text-cream">libro físico</strong>. Aquí respondé la pregunta de control, ingresá el código de estaca (opcional) y marcá los 3 desafíos. Si completás después de las 22:00 hs o en otro día, tu estaca quedará en <strong class="text-alert">amarillo</strong>.
+              Leé el devocional completo en tu <strong class="text-cream">libro físico</strong>. Aquí respondé las 3 preguntas de la Plataforma y marcá tus desafíos del día. Si completás después de las 22:00 hs o en otro día, tu estaca quedará en <strong class="text-alert">amarillo</strong>.
             </p>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="sm:col-span-2">
-                <label id="devoQuestionLabel" for="devoAnswer" class="block text-xs font-bold text-cream mb-1.5">Pregunta de control del libro</label>
-                <textarea id="devoAnswer" rows="3" placeholder="Escribí una reflexión breve basada en lo que leíste en el libro..."
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-khaki/50 bg-jungleDeep/85 text-sm text-cream placeholder-sandText/40 focus:outline-none focus:ring-2 focus:ring-jungleGlow/50"></textarea>
-              </div>
-              <div>
-                <label for="devoCode" class="block text-xs font-bold text-cream mb-1.5">Código de Estaca (opcional)</label>
-                <input id="devoCode" type="text" placeholder="Ej: ROCA"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-khaki/50 bg-jungleDeep/85 text-sm text-cream uppercase placeholder-sandText/40 focus:outline-none focus:ring-2 focus:ring-jungleGlow/50" />
-                <p class="text-[11px] text-sandText/70 mt-1.5">Código demo de hoy: <strong id="devoCodeHint" class="text-jungleGlow">ROCA</strong></p>
-              </div>
-            </div>
+            <div id="devoQuestions" class="space-y-3"></div>
 
-            <!-- 3 Checks obligatorios -->
             <div class="space-y-2.5 pt-2 border-t border-khaki/30">
               <h3 class="font-serif text-base font-bold text-cream">Desafíos a cumplir hoy</h3>
-
-              <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-khaki/40 bg-jungleDeep/75 hover:bg-jungleMid/50 cursor-pointer transition">
-                <input id="chkLectura" type="checkbox" class="mt-0.5 w-5 h-5 accent-emerald-400 rounded" />
-                <div>
-                  <p class="text-sm font-bold text-cream">Lectura del pasaje bíblico</p>
-                  <p class="text-xs text-sandText/75">Leí los versículos indicados en mi libro devocional.</p>
-                </div>
-              </label>
-
-              <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-khaki/40 bg-jungleDeep/75 hover:bg-jungleMid/50 cursor-pointer transition">
-                <input id="chkDevocional" type="checkbox" class="mt-0.5 w-5 h-5 accent-emerald-400 rounded" />
-                <div>
-                  <p class="text-sm font-bold text-cream">Devocional y oración</p>
-                  <p class="text-xs text-sandText/75">Dediqué tiempo a solas con Dios para reflexionar y orar.</p>
-                </div>
-              </label>
-
-              <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-khaki/40 bg-jungleDeep/75 hover:bg-jungleMid/50 cursor-pointer transition">
-                <input id="chkDesafio" type="checkbox" class="mt-0.5 w-5 h-5 accent-emerald-400 rounded" />
-                <div>
-                  <p class="text-sm font-bold text-cream">Desafío práctico del día</p>
-                  <p class="text-xs text-sandText/75">Cumplí o inicié la acción práctica propuesta en el libro.</p>
-                </div>
-              </label>
+              <div class="flex items-start gap-3 p-3.5 rounded-2xl border border-khaki/40 bg-jungleDeep/75"><input id="chkDevocional" type="checkbox" class="mt-0.5 w-5 h-5 accent-emerald-400 rounded shrink-0" /><div class="min-w-0"><label for="chkDevocional" class="block cursor-pointer"><span class="block text-sm font-bold text-cream">Devocional</span><span class="block text-xs text-sandText/75">Leí y completé el libro devocional «Refuerza tus estacas».</span></label></div></div>
+              <div class="flex items-start gap-3 p-3.5 rounded-2xl border border-khaki/40 bg-jungleDeep/75"><input id="chkLectura" type="checkbox" class="mt-0.5 w-5 h-5 accent-emerald-400 rounded shrink-0" /><div class="min-w-0"><label for="chkLectura" class="block cursor-pointer"><span class="block text-sm font-bold text-cream">Lectura bíblica</span><span id=lecturaDesc class="block text-xs text-sandText/75">Leí el pasaje bíblico de hoy.</span></label><div id="pasajeLinks" class="flex flex-wrap gap-2 mt-2"></div></div></div>
+              <div class="flex items-start gap-3 p-3.5 rounded-2xl border border-khaki/40 bg-jungleDeep/75"><input id="chkDesafio" type="checkbox" class="mt-0.5 w-5 h-5 accent-emerald-400 rounded shrink-0" /><div class="min-w-0"><label for="chkDesafio" class="block cursor-pointer"><span class="block text-sm font-bold text-cream">Desafío de WhatsApp</span><span class="block text-xs text-sandText/75">Completé el desafío de WhatsApp del día.</span></label></div></div>
+              <div id="rowPreguntas" class="flex items-start gap-3 p-3.5 rounded-2xl border border-khaki/40 bg-jungleDeep/75 transition"><span id="qBadge" class="mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center text-[11px] font-extrabold" style="border-color:rgba(216,208,190,.4);color:transparent">✓</span><div><p class="text-sm font-bold text-cream">Completé las preguntas de la Plataforma</p><p id="qProgress" class="text-xs text-sandText/75">Se marca solo cuando respondés las 3 preguntas.</p></div></div>
             </div>
 
             <button onclick="saveProgress()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-jungleGlow hover:bg-firm text-jungleDeep font-extrabold text-sm transition shadow-lg">
@@ -587,16 +554,16 @@
     const CAMO_TYPES = ['green', 'blue', 'brown', 'mix'];
 
     const DAYS = [
-      { day: 1,  title: 'Cristo, el Cimiento',      verse: 'Lucas 6:48',             code: 'ROCA',    q: 'Según Lucas 6:48 en tu libro, ¿en qué terreno te diste cuenta hoy de que estás clavando tu estaca?' },
-      { day: 2,  title: 'La Oración Constante',     verse: '1 Tesalonicenses 5:17',  code: 'CLAMOR',  q: '¿Qué momento del día vas a separar para mantener firme tu conexión con Dios?' },
-      { day: 3,  title: 'La Palabra de Dios',       verse: 'Salmo 119:105',          code: 'LUZ',     q: '¿Qué decisión actual necesita guiarse hoy por la luz de la Biblia?' },
-      { day: 4,  title: 'La Integridad',            verse: 'Proverbios 10:9',        code: 'RECTO',   q: '¿En qué área práctica vas a elegir hacer lo correcto aunque nadie mire?' },
-      { day: 5,  title: 'La Obediencia',            verse: 'Santiago 1:22',          code: 'HACER',   q: '¿Qué paso de obediencia venías postergando y vas a dar hoy?' },
-      { day: 6,  title: 'El Perdón',                verse: 'Colosenses 3:13',        code: 'GRACIA',  q: '¿A quién necesitás soltar en oración para que el rencor no debilite tu carpa?' },
-      { day: 7,  title: 'La Gratitud',              verse: '1 Tesalonicenses 5:18',  code: 'GRACIAS', q: 'Escribí 3 motivos concretos por los que hoy elegís agradecer en lugar de quejarte.' },
-      { day: 8,  title: 'La Generosidad',           verse: 'Proverbios 11:25',       code: 'DAR',     q: '¿Cómo podés bendecir hoy a alguien de tu equipo o de tu casa?' },
-      { day: 9,  title: 'La Congregación',          verse: 'Hebreos 10:25',          code: 'UNIDAD',  q: '¿Cómo vas a fortalecer la comunión con tu grupo en los próximos días?' },
-      { day: 10, title: 'La Perseverancia',         verse: 'Gálatas 6:9',            code: 'FIRME',   q: '¿Cuál es el compromiso que te llevás para seguir firme después de estos 10 días?' }
+      { day: 1, title: "Un suelo seguro", verse: "Mateo 7:24-27 / Salmos 46:1-3", pasajes: ["Mateo 7:24-27", "Salmos 46:1-3"], code: '', qs: ["Si hoy se moviera el suelo que te da seguridad (tu trabajo, tus ingresos, un proyecto o la aprobación de alguien), ¿qué es lo que más te cuesta soltar para apoyarte de verdad en Dios?", "¿En qué área de tu vida estás construyendo sobre «arena» (algo cómodo que funciona mientras hace buen tiempo, pero que no aguantaría una tormenta real)?", "¿Qué paso concreto vas a dar esta semana para volver a clavar tu confianza en Dios como tu roca?"] },
+      { day: 2, title: "Refuerza la estaca de las decisiones", verse: "Daniel 1:8-20", pasajes: ["Daniel 1:8-20"], code: '', qs: ["¿En qué área de tu vida o tu trabajo estás «improvisando» decisiones cuando ya estás bajo presión, en lugar de definirlas antes?", "¿Qué es lo que más te cuesta decir «no» cuando el grupo o el ambiente laboral te empuja a transar o tomar un atajo?", "Escribí en una línea el límite concreto que decidís clavar desde hoy antes de que llegue la presión."] },
+      { day: 3, title: "Refuerza la estaca del tiempo", verse: "Efesios 5:15-16", pasajes: ["Efesios 5:15-16"], code: '', qs: ["Si mirás cómo usaste tus últimas 48 horas, ¿en qué se te fueron realmente tus mejores energías y tus horas libres?", "¿A quién o a qué cosa importante (tu familia, tu descanso, tu relación con Dios) estás postergando con la excusa de «cuando tenga tiempo»?", "¿Qué actividad que hoy te roba tiempo en piloto automático vas a recortar esta semana para priorizar lo que sí importa?"] },
+      { day: 4, title: "Refuerza la estaca de tu identidad", verse: "Gálatas 6:4-5", pasajes: ["Gálatas 6:4-5"], code: '', qs: ["¿Con quién (o con qué tipo de vida en redes sociales) te estás comparando hoy sin darte cuenta?", "¿Qué emoción suele dejarte esa comparación: frustración, envidia, ansiedad o ganas de aparentar algo que no sos?", "¿Qué avance real o bendición concreta que ya tenés hoy decidís agradecer en voz alta?"] },
+      { day: 5, title: "Refuerza la estaca de tus cargas", verse: "Hebreos 12:1-2", pasajes: ["Hebreos 12:1-2"], code: '', qs: ["¿Qué peso, culpa o expectativa ajena estás cargando hoy que en realidad nunca fue tu responsabilidad llevar?", "¿Qué te impide soltar ese lastre (o perdonar a alguien) para poder avanzar con más liviandad?", "Si dejaras esa carga en manos de Dios hoy mismo, ¿qué paso concreto podrías dar con más paz en tu semana?"] },
+      { day: 6, title: "Refuerza la estaca de las finanzas", verse: "Proverbios 21:5", pasajes: ["Proverbios 21:5"], code: '', qs: ["Cuando gastás por impulso o te desordenás con la plata, ¿qué emoción suele estar detrás (estrés, ansiedad, cansancio, ganas de encajar)?", "¿En qué gasto pequeño o hábito financiero sentís que hoy estás perdiendo el control sin darte cuenta?", "¿Qué hábito financiero simple pero constante vas a empezar esta semana para que vos mandes a tu dinero y no al revés?"] },
+      { day: 7, title: "Refuerza la estaca del propósito", verse: "Colosenses 3:23-24", pasajes: ["Colosenses 3:23-24"], code: '', qs: ["¿Cuándo empezaste a ver tu trabajo o estudio solo como «algo para sobrevivir y pagar cuentas» en lugar de un lugar donde servir a Dios?", "¿Qué tarea de tu rutina diaria es la que más te cuesta hacer con buena actitud o sin quejarte?", "¿Qué cambiaría en tu forma de trabajar mañana si lo hicieras pensando realmente en que tu verdadero Jefe es Cristo?"] },
+      { day: 8, title: "Refuerza la estaca de tus amistades", verse: "Proverbios 13:20", pasajes: ["Proverbios 13:20"], code: '', qs: ["Si mirás a las 3 o 4 personas con las que más hablás hoy, ¿hacia dónde están empujando tu fe, tus decisiones y tus valores?", "¿Qué límite sano te cuesta poner con amistades o compañeros del trabajo por miedo a quedar mal o quedarte afuera?", "¿A qué persona sabia o de buena influencia vas a acercarte más (o escribirle) esta semana?"] },
+      { day: 9, title: "Refuerza la estaca del descanso", verse: "1 Reyes 19:3-8", pasajes: ["1 Reyes 19:3-8"], code: '', qs: ["Cuando se te acaba la nafta emocional o espiritual, ¿cuál es tu «cueva» habitual donde te escondés para que nadie note cómo estás?", "¿Qué te impide aceptar el descanso y el cuidado de Dios —y la ayuda de otros— cuando sentís que ya no podés solo?", "¿Qué cambio real en tus horarios o en tu descanso vas a aplicar hoy para no seguir viviendo al límite?"] },
+      { day: 10, title: "Refuerza la estaca del chequeo diario", verse: "Lamentaciones 3:40", pasajes: ["Lamentaciones 3:40"], code: '', qs: ["De las 9 estacas que revisaste en estos 10 días, ¿cuál descubriste que está más floja hoy y por qué?", "¿Qué aprendiste de vos mismo (o de tu relación con Dios) a lo largo de este recorrido?", "¿Qué ajuste chico pero real te comprometés a sostener durante los próximos 30 días para no volver al piloto automático?"] }
     ];
 
     function seedDB() {
@@ -714,7 +681,7 @@
         return targetDate < simDateStr ? 'red' : 'yellow';
       }
       const p = db.progreso[`${partId}_${dayNum}`];
-      const isDone = p && p.lectura && p.devocional && p.desafio && p.completedAt;
+      const isDone = p && p.lectura && p.devocional && p.desafio && p.preguntas !== false && p.completedAt;
       if (!isDone) {
         return targetDate < simDateStr ? 'red' : 'yellow';
       }
@@ -728,7 +695,7 @@
     function isStakeCompleted(partId, dayNum) {
       if (!partId) return false;
       const p = db.progreso[`${partId}_${dayNum}`];
-      return !!(p && p.lectura && p.devocional && p.desafio);
+      return !!(p && p.lectura && p.devocional && p.desafio && p.preguntas !== false);
     }
 
     /**
@@ -1211,11 +1178,8 @@
         return;
       }
 
-      document.getElementById('devoQuestionLabel').textContent = d.q;
-      document.getElementById('devoCodeHint').textContent = d.code;
-      const p = db.progreso[`${session.partId}_${d.day}`] || { lectura: false, devocional: false, desafio: false, answer: '', code: '' };
-      document.getElementById('devoAnswer').value = p.answer || '';
-      document.getElementById('devoCode').value = p.code || '';
+      const p = db.progreso[`${session.partId}_${d.day}`] || { lectura: false, devocional: false, desafio: false, answers: [], code: '' };
+      renderDevoQuestions(d, p);
       document.getElementById('chkLectura').checked = !!p.lectura;
       document.getElementById('chkDevocional').checked = !!p.devocional;
       document.getElementById('chkDesafio').checked = !!p.desafio;
@@ -1234,14 +1198,17 @@
       const lectura = document.getElementById('chkLectura').checked;
       const devocional = document.getElementById('chkDevocional').checked;
       const desafio = document.getElementById('chkDesafio').checked;
-      const answer = document.getElementById('devoAnswer').value.trim();
-      const code = document.getElementById('devoCode').value.trim().toUpperCase();
+      const answers = d.qs.map((_, i) => document.getElementById('devoQ' + i).value.trim());
+      const preguntas = answers.every(a => a.length >= 3);
+      const answer = answers.filter(Boolean).map((a, i) => `${i + 1}) ${a}`).join(' | ');
+      const code = '';
 
-      db.progreso[key] = { partId: session.partId, day: d.day, lectura, devocional, desafio, answer, code, completedAt: simNowStr };
+      db.progreso[key] = { partId: session.partId, day: d.day, lectura, devocional, desafio, preguntas, answers, answer, code, completedAt: simNowStr };
       saveDB();
 
       const st = getStakeState(session.partId, part.camp, d.day);
-      if (st === 'green') showToast(`¡Estaca del Día ${d.day} clavada VERDE (Tensa)!`);
+      if (!preguntas) showToast('Guardé tu avance. Falta responder las 3 preguntas de la Plataforma para clavar tu estaca.');
+      else if (st === 'green') showToast(`¡Estaca del Día ${d.day} clavada VERDE (Tensa)!`);
       else if (st === 'yellow') showToast(`Estaca del Día ${d.day} en AMARILLO (tardío/floja).`);
       else showToast('Progreso parcial guardado.');
 
@@ -1438,7 +1405,7 @@
             <td class="py-2 pr-3 font-bold text-cream whitespace-nowrap">${u.name}</td>
             <td class="py-2 pr-3 text-sandText whitespace-nowrap">${part.team || '—'}</td>
             <td class="py-2 pr-3 text-jungleGlow font-bold whitespace-nowrap">D${pr.day}<br><span class="text-[10px] text-sandText/60 font-normal">${t}</span></td>
-            <td class="py-2 text-sandText/90">${pr.answer}</td>
+            <td class="py-2 text-sandText/90">${ansHTML(pr)}</td>
           </tr>
         `;
       }).join('') || '<tr><td colspan="4" class="py-3 text-sandText/70">Sin respuestas cargadas.</td></tr>';
@@ -2311,6 +2278,30 @@
     const pedirAyuda0 = pedirAyuda;
     pedirAyuda = t => isPreview() ? showToast('Vista previa: este pedido no se envía a los capellanes.') : pedirAyuda0(t);
     enterApp = after(enterApp, () => { if (isPreview()) $('headerSub').textContent = 'Vista previa · todo abierto'; });
+
+    // ================= v10: preguntas de la Plataforma, pasajes en ventana emergente y 4 desafíos =================
+    const BIBLE_VERSION = 'RVR1960';
+    const bibleURL = ref => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=${BIBLE_VERSION}`;
+    function openPasaje(ref) {
+      const url = bibleURL(ref);
+      const w = window.open(url, 'pasaje_biblico', 'popup=yes,width=480,height=720');
+      if (!w) window.open(url, '_blank', 'noopener');
+    }
+    function renderDevoQuestions(d, p) {
+      const ans = p.answers || (p.answer ? [p.answer] : []);
+      $('devoQuestions').innerHTML = '<h3 class="font-serif text-base font-bold text-cream">Preguntas de la Plataforma</h3>' + d.qs.map((q, i) =>
+        `<div class="rounded-2xl border border-khaki/40 bg-jungleDeep/60 p-3.5"><label for="devoQ${i}" class="block text-xs font-bold text-cream mb-1.5"><span class="text-jungleGlow">${i + 1}/${d.qs.length}</span> · ${esc(q)}</label><textarea id="devoQ${i}" rows="3" oninput="updateQStatus()" placeholder="Escribí tu respuesta…" class="w-full px-3.5 py-2.5 rounded-xl border border-khaki/50 bg-jungleDeep/85 text-sm text-cream placeholder-sandText/40 focus:outline-none focus:ring-2 focus:ring-jungleGlow/50">${esc(ans[i] || '')}</textarea></div>`).join('');
+      $('lecturaDesc').textContent = `Leí el pasaje bíblico de hoy (${d.verse}).`;
+      $('pasajeLinks').innerHTML = d.pasajes.map(r => `<button type="button" onclick="openPasaje('${r}')" class="px-3 py-1.5 rounded-lg border border-jungleGlow/50 text-jungleGlow text-xs font-bold">📖 Leer ${r}</button>`).join('');
+      updateQStatus();
+    }
+    function updateQStatus() {
+      const d = DAYS[session.activeDay - 1], n = d.qs.filter((_, i) => { const el = $('devoQ' + i); return el && el.value.trim().length >= 3; }).length, ok = n === d.qs.length;
+      $('rowPreguntas').style.cssText = ok ? 'border-color:rgba(56,189,248,.7);background:rgba(14,165,233,.15)' : '';
+      $('qBadge').style.cssText = ok ? 'background:#0ea5e9;border-color:#38bdf8;color:#fff' : 'border-color:rgba(216,208,190,.4);color:transparent';
+      $('qProgress').textContent = ok ? '¡Listo! Respondiste las 3 preguntas.' : `Respondidas ${n}/${d.qs.length}. Se marca solo cuando respondés las ${d.qs.length}.`;
+    }
+    const ansHTML = pr => (pr.answers || (pr.answer ? [pr.answer] : [])).filter(Boolean).map((x, i) => `<p><b class="text-jungleGlow">${i + 1}.</b> ${esc(x)}</p>`).join('');
 
     // Inicialización
     renderInstall();
