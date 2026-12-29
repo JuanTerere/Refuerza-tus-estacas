@@ -719,7 +719,7 @@
           sixSlots.push({
             part: null,
             user: null,
-            state: getStakeState(null, campCode, dayNum),
+            state: 'empty',
             done: false
           });
         }
@@ -754,7 +754,7 @@
       let category = 'FIRME';
       if (fallen) category = 'CAIDA';
       else if (doneCount === 0 || redCount > 0 || alert18) category = 'ATENCION';
-      if (greenCount === 6 && !fallen) category = 'FIRME';
+      if (members.length && greenCount === members.length && !fallen) category = 'FIRME';
 
       return { members, sixSlots, greenCount, yellowCount, redCount, doneCount, fallen, alert18, heavyWind, category };
     }
@@ -795,7 +795,7 @@
         { sx: 316, sy: 162, ax: 272, ay: 140, rot: 12 },
         { sx: 288, sy: 158, ax: 206, ay: 151, rot: 12 }
       ];
-      const STATE_COL = { green: '#3ddc84', yellow: '#f5b942', red: '#ff5c5c' };
+      const STATE_COL = { green: '#3ddc84', yellow: '#f5b942', red: '#ff5c5c', empty: '#8a8f7a' };
       const ropesAndStakesSVG = stakeCoords.map((pt, i) => {
         const slot = statusObj.sixSlots[i];
         const st = slot ? slot.state : 'yellow';
@@ -897,7 +897,7 @@
             <path class="${flagClass}" d="M150 20 L174 26 L150 32 Z" fill="${flagColor}"/>
           </g>
           <rect x="30" y="170" width="300" height="17" rx="8.5" fill="rgba(5,14,9,.72)"/><text x="180" y="182" text-anchor="middle" fill="#f3efe6" font-size="11.5" font-weight="700">
-            ${isFallen ? 'CARPA CAÍDA · ' : isHeavyWind ? 'MUCHO VIENTO · ' : ''}${statusObj.doneCount}/6 completaron (${statusObj.greenCount}V · ${statusObj.yellowCount}A · ${statusObj.redCount}R)
+            ${isFallen ? 'CARPA CAÍDA · ' : isHeavyWind ? 'MUCHO VIENTO · ' : ''}${statusObj.doneCount}/${statusObj.members.length} completaron (${statusObj.greenCount}V · ${statusObj.yellowCount}A · ${statusObj.redCount}R)
           </text>
         </svg>
       `;
@@ -1101,7 +1101,7 @@
       badgeEl.innerHTML = badgesHTML;
       document.getElementById('tentStats').innerHTML = [
         ['Día', `${session.activeDay}/10`, 'text-cream'],
-        ['Estacas firmes', `${stObj.greenCount}/6`, 'text-firm'],
+        ['Estacas firmes', `${stObj.greenCount}/${stObj.members.length}`, 'text-firm'],
         ['Cierre', '23:59', 'text-alert']
       ].map(([l, v, c]) => `<div class="stat"><p class="${c}">${v}</p><span>${l}</span></div>`).join('');
       document.getElementById('tentStage').innerHTML = getCamoSVG('green', 'main', stObj);
@@ -1109,7 +1109,7 @@
       document.getElementById('stakesGrid').innerHTML = stObj.sixSlots.map((slot, idx) => {
         const st = slot.state;
         const label = st === 'green' ? 'Firme' : st === 'yellow' ? 'Floja / Tardía' : 'Vencida';
-        const borderCls = st === 'green' ? 'border-firm/60' : st === 'yellow' ? 'border-alert/60' : 'border-danger/60';
+        const borderCls = st === 'empty' ? 'border-khaki/40' : st === 'green' ? 'border-firm/60' : st === 'yellow' ? 'border-alert/60' : 'border-danger/60';
         const pillCls = st === 'green' ? 'bg-firm/15 text-firm' : st === 'yellow' ? 'bg-alert/15 text-alert' : 'bg-danger/15 text-danger';
 
         if (!slot.user) {
@@ -1118,7 +1118,7 @@
               <div>
                 <div class="flex items-center justify-between gap-2">
                   <p class="font-bold text-sandText text-xs">Estaca #${idx + 1} · Cupo libre</p>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${pillCls}">${label}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border border-khaki/40 text-sandText/60">Libre</span>
                 </div>
                 <p class="text-[11px] text-sandText/60 mt-0.5">Esperando compañero de equipo</p>
               </div>
@@ -1239,7 +1239,7 @@
           <div class="rounded-2xl bg-jungleDeep/80 border border-khaki/40 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <p class="font-bold text-cream text-xs">${team}</p>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${pillCls}">${label} · ${stObj.doneCount}/6</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${pillCls}">${label} · ${stObj.doneCount}/${stObj.members.length}</span>
             </div>
             <div class="rounded-xl overflow-hidden border border-khaki/20">
               ${getCamoSVG(CAMO_TYPES[idx % CAMO_TYPES.length], `map_${idx}`, stObj)}
@@ -1615,7 +1615,7 @@
           <button onclick="openAdminTentModal('${camp}','${team}')" class="text-left rounded-2xl bg-jungleDark/85 hover:bg-jungleMid/60 border border-khaki/40 hover:border-jungleGlow p-3 space-y-2 transition">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-cream text-xs">${team} <span class="text-[10px] text-sandText/60 font-normal">(${CAMP_META[camp].name})</span></span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${pillCls}">${label} · ${stObj.doneCount}/6</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${pillCls}">${label} · ${stObj.doneCount}/${stObj.members.length}</span>
             </div>
             <div class="rounded-xl overflow-hidden border border-khaki/20">
               ${getCamoSVG(CAMO_TYPES[idx % CAMO_TYPES.length], `adm_${idx}`, stObj)}
@@ -1627,7 +1627,7 @@
 
     function openAdminTentModal(camp, team) {
       const stObj = getTeamStatus(camp, team, 1);
-      document.getElementById('modalTentMeta').textContent = `${CAMP_META[camp].name} · ${stObj.doneCount}/6 activos`;
+      document.getElementById('modalTentMeta').textContent = `${CAMP_META[camp].name} · ${stObj.doneCount}/${stObj.members.length} activos`;
       document.getElementById('modalTentTitle').textContent = `Carpa ${team}`;
       document.getElementById('modalTentBody').innerHTML = stObj.members.map(m => {
         const u = db.campamentistas[m.ci];
@@ -2345,31 +2345,132 @@
     renderDevo = after(renderDevo, () => renderHelp());
     saveProgress = after(saveProgress, () => { renderHelp(); const el = $('devoHelp'); const part = db.participaciones.find(p => p.id === session.partId); if (el && el.firstElementChild && part && !helpState(part, session.activeDay)) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
-    // ================= Saludo del capellán al abrir el Día 1 =================
-function saludoCapellan() {
-  if (!session || session.mode !== 'user' || session.activeDay !== 1 || $('saludoCap')) return;
-  const part = db.participaciones.find(p => p.id === session.partId), body = $('devoContentBody');
-  if (!part || !body.offsetParent || !isDayUnlocked(part.camp, 1)) return;
+    // ================= Asistente del capellán (mensaje emergente) =================
+const CAP_MSGS = ['Cualquier cosa, estoy aquí.', 'Si necesitás hablar con alguien, contá conmigo.', '¿Cómo venís? Si algo te pesa, lo charlamos.', 'No tenés que caminar solo. ¿Hablamos?'];
+function cerrarCap() { const e = $('capPop'); if (e) e.remove(); }
+function capellanPop(auto) {
+  cerrarCap();
+  if (!session || session.mode !== 'user' || isMaster) return;
+  const part = db.participaciones.find(p => p.id === session.partId);
+  if (!part) return;
+  const cc = chapOf(part.ci), ch = cc ? db.capellanes[cc] : null, u = db.campamentistas[part.ci];
   db.saludosCap = db.saludosCap || {};
-  const cc = chapOf(part.ci), ch = cc ? db.capellanes[cc] : null;
-  if (db.saludosCap[part.id] || (!ch && !isPreview())) return;
-  const ov = document.createElement('div');
-  ov.id = 'saludoCap';
-  ov.setAttribute('role', 'dialog');
-  ov.setAttribute('aria-modal', 'true');
-  ov.setAttribute('aria-label', 'Saludo de tu capellán');
-  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px';
-  ov.innerHTML = `<div class="tactical-card rounded-3xl pt-4 px-4 flex items-end gap-3 scan-pop" style="max-width:430px;width:100%"><img src="${AVATAR}" alt="" class="w-28 shrink-0"><div class="pb-4 space-y-3"><p class="font-extrabold text-base leading-snug text-cream">Hola, soy el Capellán ${esc(ch ? ch.name : '(asignado)')}. Estoy aquí para ayudarte en lo que necesites. ¿Ok?</p><button type="button" class="px-8 py-2 rounded-xl font-extrabold text-sm text-white" style="background:#047857">Ok</button></div></div>`;
-  const cerrar = () => { ov.remove(); document.removeEventListener('keydown', tecla); };
-  const tecla = e => { if (e.key === 'Escape') cerrar(); };
-  ov.onclick = cerrar;
-  document.addEventListener('keydown', tecla);
-  document.body.appendChild(ov);
-  ov.querySelector('button').focus();
-  db.saludosCap[part.id] = true;
-  saveDB();
+  const nuevo = !db.saludosCap[part.id];
+  const msg = !ch ? 'Pronto vas a tener un capellán asignado para acompañarte.'
+    : nuevo ? `Hola, soy el Capellán ${ch.name}. Estoy aquí para ayudarte en lo que necesites.`
+    : `¡Qué bueno verte, ${u.name.split(' ')[0]}! ${CAP_MSGS[Math.floor(Math.random() * CAP_MSGS.length)]}`;
+  const el = document.createElement('div');
+  el.id = 'capPop';
+  el.style.cssText = 'position:fixed;right:10px;left:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:60;max-width:400px;margin-left:auto';
+  el.innerHTML = `<div class="tactical-card rounded-3xl pt-3 px-3 flex items-end gap-2 scan-pop shadow-2xl"><img src="${AVATAR}" alt="Capellán" class="w-20 shrink-0"><div class="pb-3 space-y-2 flex-1" role="status"><p class="font-extrabold text-sm leading-snug text-cream">${esc(msg)}${ch ? ' ¿Querés hablar conmigo?' : ''}</p><div class="flex gap-2">${ch ? '<button data-r="si" class="px-4 py-2 rounded-xl font-extrabold text-xs text-white" style="background:#047857">Sí, hablar</button><button data-r="no" class="px-4 py-2 rounded-xl font-extrabold text-xs border border-khaki/40 text-cream">No, gracias</button>' : '<button data-r="x" class="px-4 py-2 rounded-xl font-extrabold text-xs text-white" style="background:#047857">Ok</button>'}</div></div></div>`;
+  el.onclick = e => {
+    const r = e.target.dataset.r;
+    if (!r) return;
+    cerrarCap();
+    if (r === 'x') return;
+    db.ayudas = db.ayudas || [];
+    db.ayudas.push({ id: 'A' + Date.now() + part.ci, ci: part.ci, partId: part.id, day: session.activeDay, resp: r, chap: cc, ts: new Date().toISOString() });
+    saveDB(); log('Asistente del capellán: respondió ' + (r === 'si' ? 'SÍ' : 'NO'));
+    if (r === 'si') { const url = waLink(ch.phone, `Hola ${ch.name.split(' ')[0]}, soy ${u.name} (${u.company}). Me gustaría hablar con vos.`); if (!window.open(url, '_blank')) location.href = url; }
+  };
+  document.body.appendChild(el);
+  if (ch && nuevo) { db.saludosCap[part.id] = true; saveDB(); }
 }
-renderDevo = after(renderDevo, () => setTimeout(saludoCapellan, 150));
+function capBoton() {
+  let b = $('capBtn');
+  const ver = session && session.mode === 'user' && !isMaster;
+  if (!ver) { if (b) b.remove(); cerrarCap(); return; }
+  if (b) return;
+  b = document.createElement('button');
+  b.id = 'capBtn';
+  b.setAttribute('aria-label', 'Hablar con mi capellán');
+  b.style.cssText = 'position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:55;width:54px;height:54px;border-radius:50%;overflow:hidden;background:#047857;border:2px solid #fff';
+  b.innerHTML = `<img src="${AVATAR}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:top">`;
+  b.onclick = () => capellanPop(false);
+  document.body.appendChild(b);
+}
+enterApp = after(enterApp, () => setTimeout(() => { capBoton(); capellanPop(true); }, 400));
+logout = after(logout, () => capBoton());
+
+// ================= Cupo de 6 por carpa =================
+const enCarpa = (camp, t) => db.participaciones.filter(p => p.camp === camp && p.team === t && !db.campamentistas[p.ci]?.preview).length;
+const unirse = assignTeamFromOnboarding;
+assignTeamFromOnboarding = function () {
+  const part = db.participaciones.find(p => p.id === session.partId), t = $('onboardTeamSelect').value;
+  if (!t || enCarpa(part.camp, t) >= 6) { showToast('Esa carpa ya está completa. Elegí otra.'); return renderDevo(); }
+  unirse();
+};
+renderDevo = after(renderDevo, () => {
+  const part = db.participaciones.find(p => p.id === session.partId);
+  if (!part || part.team) return;
+  $('onboardTeamSelect').innerHTML = CAMP_META[part.camp].teams.map(t => { const n = enCarpa(part.camp, t); return `<option value="${t}" ${n >= 6 ? 'disabled' : ''}>${t} (${n}/6${n >= 6 ? ' · completa' : ''})</option>`; }).join('');
+  const libre = $('onboardTeamSelect').querySelector('option:not([disabled])'); if (libre) libre.selected = true;
+});
+
+// ================= Sincronización con Supabase =================
+if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+  const SENT = STORAGE_KEY + '_sent', CUR = STORAGE_KEY + '_cursor';
+  const api = SUPABASE_URL + '/rest/v1/estacas_registros';
+  const head = { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
+  const idOf = x => String(x.id ?? (x.pid ? x.pid + '_' + x.dia : JSON.stringify(x)));
+  let sent = JSON.parse(localStorage.getItem(SENT) || 'null');
+  if (!sent) { // primera conexión: fuera los datos de demostración
+    sent = {}; localStorage.removeItem(CUR);
+    Object.keys(db).forEach(k => {
+      if (k === 'cfg' || k === 'staff') return;
+      if (Array.isArray(db[k])) db[k] = db[k].filter(x => JSON.stringify(x).includes('1111111'));
+      else if (db[k] && typeof db[k] === 'object') Object.keys(db[k]).forEach(i => { if (!i.startsWith('1111111')) delete db[k][i]; });
+    });
+    localStorage.setItem(SENT, '{}');
+  }
+  const local = () => Object.entries(db).flatMap(([col, v]) => !v || typeof v !== 'object' ? [] :
+    (Array.isArray(v) ? v.map(x => ({ col, id: idOf(x), data: x })) : Object.entries(v).map(([id, data]) => ({ col, id, data })))
+      .filter(r => !(r.id + JSON.stringify(r.data)).includes('1111111')));
+  let busy = false;
+  const guardar = () => { localStorage.setItem(SENT, JSON.stringify(sent)); localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); };
+  async function push() {
+    const rows = local().filter(r => sent[r.col + '|' + r.id] !== JSON.stringify(r.data));
+    const lotes = rows.filter(r => r.col === 'participaciones').map(r => [r]);
+    const resto = rows.filter(r => r.col !== 'participaciones');
+    for (let i = 0; i < resto.length; i += 200) lotes.push(resto.slice(i, i + 200));
+    for (const lote of lotes) {
+      const res = await fetch(api + '?on_conflict=col,id', { method: 'POST', headers: { ...head, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(lote) });
+      if (res.ok) lote.forEach(r => sent[r.col + '|' + r.id] = JSON.stringify(r.data));
+      else if ((await res.text()).includes('carpa_llena')) { lote[0].data.team = null; showToast('Esa carpa se completó. Elegí otra.'); }
+    }
+  }
+  async function pull() {
+    const desde = localStorage.getItem(CUR) || '1970-01-01T00:00:00Z';
+    let ultimo = desde;
+    for (let off = 0; ; off += 1000) {
+      const res = await fetch(`${api}?updated_at=gte.${encodeURIComponent(desde)}&order=updated_at,col,id&limit=1000&offset=${off}`, { headers: head });
+      if (!res.ok) return;
+      const rows = await res.json();
+      const mine = new Map(local().map(r => [r.col + '|' + r.id, JSON.stringify(r.data)]));
+      rows.forEach(({ col, id, data, updated_at }) => {
+        const k = col + '|' + id;
+        ultimo = updated_at;
+        if (mine.has(k) && mine.get(k) !== sent[k]) return; // cambio local pendiente
+        if (!db[col]) db[col] = Array.isArray(data) ? [] : {};
+        if (['participaciones', 'inscripciones', 'actividades', 'solicitudes', 'seguimientos', 'ayudas', 'asist', 'log', 'staff'].includes(col)) {
+          if (!Array.isArray(db[col])) db[col] = [];
+          const i = db[col].findIndex(x => idOf(x) === id);
+          if (i >= 0) db[col][i] = data; else if (col === 'log') db[col].unshift(data); else db[col].push(data);
+        } else db[col][id] = data;
+        sent[k] = JSON.stringify(data);
+      });
+      if (rows.length < 1000) break;
+    }
+    localStorage.setItem(CUR, ultimo);
+  }
+  async function sync() {
+    if (busy) return; busy = true;
+    try { await push(); await pull(); guardar(); } catch (e) { /* sin señal: se reintenta */ }
+    busy = false;
+  }
+  saveDB = after(saveDB, () => setTimeout(sync, 500));
+  sync(); setInterval(sync, 20000);
+}
 
 // Inicialización
     renderInstall();
