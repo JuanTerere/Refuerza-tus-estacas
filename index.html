@@ -548,9 +548,9 @@
     const HEAVY_WIND_DAYS = [5, 6, 8, 9];
 
     const CAMP_META = {
-      CAMP1: { name: 'Campamento 1', start: '2027-02-06', end: '2027-02-15', teams: ['TANGO#1', 'TANGO#2', 'TANGO#3', 'TANGO#4'] },
-      CAMP2: { name: 'Campamento 2', start: '2027-02-20', end: '2027-03-01', teams: ['BRAVO#1', 'BRAVO#2', 'BRAVO#3'] },
-      CAMP3: { name: 'Campamento 3', start: '2027-03-13', end: '2027-03-22', teams: ['ECO#1', 'ECO#2', 'ECO#3'] }
+      CAMP1: { name: 'Campamento 1', start: '2027-02-06', end: '2027-02-15', teams: Array.from({ length: 40 }, (_, i) => 'TANGO#' + (i + 1)) },
+      CAMP2: { name: 'Campamento 2', start: '2027-02-20', end: '2027-03-01', teams: Array.from({ length: 40 }, (_, i) => 'BRAVO#' + (i + 1)) },
+      CAMP3: { name: 'Campamento 3', start: '2027-03-13', end: '2027-03-22', teams: Array.from({ length: 40 }, (_, i) => 'ECO#' + (i + 1)) }
     };
 
     const COMPANIES = ['Chacomer SAE', 'Chacomer Automotores', 'Comagro', 'Unidad Industrial'];
@@ -1227,7 +1227,7 @@
     function renderMap() {
       const myPart = db.participaciones.find(p => p.id === session.partId);
       const filter = document.getElementById('mapFilter').value;
-      const teams = CAMP_META[myPart.camp].teams;
+      const teams = CAMP_META[myPart.camp].teams.filter(t => t === myPart.team || db.participaciones.some(p => p.camp === myPart.camp && p.team === t && !db.campamentistas[p.ci].preview));
       document.getElementById('mapSubtitle').textContent = `${CAMP_META[myPart.camp].name} · Día ${session.activeDay} · ${teams.length} carpas`;
 
       document.getElementById('campGrid').innerHTML = teams.map((team, idx) => {
