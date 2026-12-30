@@ -569,6 +569,17 @@
       { day: 10, title: "El chequeo diario", verse: "Lamentaciones 3:39-41", pasajes: ["Lamentaciones 3:39-41"], wa: "Mandá un mensaje al grupo contando qué estaca necesita más refuerzo.", ch: "1dxnsjk1ag", code: '', qs: ["De las 9 estacas que revisaste en estos 10 días, ¿cuál descubriste que está más floja hoy y por qué?", "¿Qué aprendiste de vos mismo (o de tu relación con Dios) a lo largo de este recorrido?", "¿Qué ajuste chico pero real te comprometés a sostener durante los próximos 30 días para no volver al piloto automático?"] }
     ];
 
+    const esDemo = t => /(?<!\d)999\d{5}(?!\d)/.test(String(t));
+    const DEMO_HASTA = '2027-01-29';
+    const demoOn = () => new Date().toLocaleDateString('sv') < DEMO_HASTA;
+    const capsOk = () => Object.values(db.capellanes).filter(c => c.ok);
+    const claveStaff = c => db.cfg['clave_' + c] || (demoOn() ? 'campa' + c.slice(-1) : '');
+    const campStaff = () => getActiveCampForDate() || Object.keys(CAMP_META).find(c => CAMP_META[c].start > simNowStr.slice(0, 10)) || 'CAMP3';
+    function telInt(v) {
+      let d = v.replace(/\D/g, '');
+      const n = v.trim().startsWith('+') ? (d.startsWith('595') ? '595' + d.slice(3).replace(/^0/, '') : d) : '595' + d.replace(/^(595|0)/, '');
+      return n.length < 10 ? '' : '+' + n;
+    }
     function seedDB() {
       return {
         campamentistas: {
@@ -666,6 +677,7 @@
 
     function waLink(phone, msg) {
       let digits = String(phone || '').replace(/\D/g, '');
+      if (String(phone).startsWith('+')) return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
       if (digits.startsWith('0')) digits = '595' + digits.slice(1);
       else if (!digits.startsWith('595')) digits = '595' + digits;
       return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
@@ -1506,16 +1518,17 @@
     // ---------- Staff ----------
     let staff = { camp: 'CAMP1', dia: 1, tab: 'ins' }, scanner = null, lastScan = '', lastScanAt = 0;
     function handleStaffLogin() {
-      if ($('staffPin').value.trim() !== STAFF_PIN) return showToast('Contraseña incorrecta.');
-      staffUser = $('staffUser').value || ''; if (staffUser !== 'Master' && !db.staff.some(s => s.activo && s.name === staffUser)) return showToast('Elegí tu usuario de staff autorizado.');
+      const campA = campStaff();
+      if (!isMaster && $('staffPin').value.trim() !== claveStaff(campA)) return showToast('Contraseña incorrecta.');
+      staffUser = $('staffUser').value || ''; if (staffUser !== 'Master' && !db.staff.some(s => s.activo && s.camp === campA && s.name === staffUser)) return showToast('Elegí tu usuario de staff autorizado.');
       session = { mode: 'staff', partId: null, activeDay: 1 };
       ['viewAuth', 'viewApp', 'viewAdmin', 'bottomNav'].forEach(i => $(i).classList.add('hidden'));
       $('viewStaff').classList.remove('hidden');
       $('headerSub').textContent = 'Staff · Toma de asistencia';
       $('headerActions').innerHTML = '<button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-jungleDeep/80 border border-khaki/50 text-xs font-bold text-cream">Salir</button>';
-      staff.camp = getActiveCampForDate();
+      staff.camp = campStaff();
       $('staffCamp').innerHTML = Object.entries(CAMP_META).map(([c, m]) => `<option value="${c}">${m.name}</option>`).join('');
-      $('staffCamp').value = staff.camp; $('staffDia').value = staff.dia; renderStaff();
+      $('staffCamp').value = staff.camp; $('staffCamp').disabled = !isMaster; $('staffDia').value = staff.dia; renderStaff();
     }
     function staffChange() { staff.camp = $('staffCamp').value; staff.dia = +$('staffDia').value; renderStaff(); }
     function staffParts() { return db.participaciones.filter(p => p.camp === staff.camp && !db.campamentistas[p.ci].preview); }
@@ -1670,12 +1683,12 @@
       $('eventButtons').innerHTML = `<button onclick="switchAuthTab('register')" class="${b}">Campamento</button>` +
         allEvents().filter(e => e.on).map(e => `<button onclick="openEvento('${e.id}')" class="${b}">${esc(e.name)}</button>`).join('');
     }
-    function openEvento(id) { evId = id; switchAuthTab('evento'); $('evTitle').textContent = allEvents().find(e => e.id === id).name; }
+    function openEvento(id) { evId = id; $('evPhone').value = '+595 '; switchAuthTab('evento'); $('evTitle').textContent = allEvents().find(e => e.id === id).name; }
     function sendEvento() {
-      const v = i => $(i).value.trim(), d = { evento: evId, name: v('evName'), ci: v('evCI').replace(/\D/g, ''), email: v('evEmail'), phone: v('evPhone'), company: v('evCompany') };
+      const v = i => $(i).value.trim(), d = { evento: evId, name: v('evName'), ci: v('evCI').replace(/\D/g, ''), email: v('evEmail'), phone: telInt(v('evPhone')), company: v('evCompany') };
       if (!d.name || !d.ci || !d.email || !d.phone) return showToast('Completá todos los campos.');
       if (db.inscripciones.some(x => x.evento === evId && x.ci === d.ci)) return showToast('Ese CI ya está inscripto.');
-      db.inscripciones.push(d); saveDB(); ['evName','evCI','evEmail','evPhone'].forEach(i => $(i).value = '');
+      db.inscripciones.push(d); saveDB(); ['evName','evCI','evEmail'].forEach(i => $(i).value = ''); $('evPhone').value = '+595 ';
       switchAuthTab('home'); showToast('¡Inscripción registrada!');
     }
     function handleMasterLogin() {
@@ -1836,19 +1849,20 @@
       const f = (i, p, t = 'text') => `<input id="${i}" type="${t}" placeholder="${p}" class="${FIELD}">`;
       $('authPaneChap').innerHTML = `<button onclick="switchAuthTab('home')" class="text-xs font-bold text-jungleGlow">‹ Volver al inicio</button><h2 class="font-serif text-xl font-bold text-cream">Capellanes</h2>
         ${f('cCI','CI')}${f('cPass','Contraseña','password')}<button onclick="chapEnter()" class="${BIG}">Ingresar</button>
-        <details class="space-y-2"><summary class="text-sm font-bold text-jungleGlow">Crear perfil de capellán</summary><div class="space-y-2 mt-2">${f('nName','Nombre y Apellido')}${f('nCI','CI')}${f('nEmail','Email','email')}${f('nPhone','WhatsApp','tel')}${f('nPass','Contraseña','password')}<button onclick="chapCreate()" class="${BIG}">Crear perfil</button></div></details>`;
+        <details class="space-y-2"><summary class="text-sm font-bold text-jungleGlow">Crear perfil de capellán</summary><div class="space-y-2 mt-2">${f('nName','Nombre y Apellido')}${f('nCI','CI')}${f('nEmail','Email','email')}<input id="nPhone" type="tel" value="+595 " class="${FIELD}"><p class="text-[11px] text-sandText/70">WhatsApp. Si es de otro país, borrá el +595 y poné tu código.</p>${f('nPass','Contraseña','password')}<button onclick="chapCreate()" class="${BIG}">Crear perfil</button></div></details>`;
     }
     function chapEnter() {
       const ci = $('cCI').value.replace(/\D/g, ''), c = db.capellanes[ci];
       if (!c || c.pass !== $('cPass').value.trim()) return showToast('CI o contraseña incorrectos.');
+      if (!c.ok) return showToast('Tu perfil está pendiente de aprobación del Master.');
       chapCI = ci; session = { mode: 'chap' }; log('Ingresó'); renderChap();
     }
     function chapCreate() {
-      const v = i => $(i).value.trim(), ci = v('nCI').replace(/\D/g, ''), phone = v('nPhone').replace(/\D/g, '').replace(/^(595|0)/, '');
+      const v = i => $(i).value.trim(), ci = v('nCI').replace(/\D/g, ''), phone = telInt(v('nPhone'));
       if (!ci || !v('nName') || !phone || !v('nPass')) return showToast('Completá nombre, CI, WhatsApp y contraseña.');
       if (db.capellanes[ci]) return showToast('Ya existe un capellán con ese CI.');
-      db.capellanes[ci] = { ci, name: v('nName'), email: v('nEmail'), phone: '+595' + phone, pass: v('nPass') };
-      chapCI = ci; session = { mode: 'chap' }; log('Creó su perfil de capellán'); renderChap();
+      db.capellanes[ci] = { ci, name: v('nName'), email: v('nEmail'), phone, pass: v('nPass'), ok: false };
+      log(`Capellán pendiente de aprobación: ${v('nName')}`, true); renderChapLogin(); showToast('Perfil creado. Queda pendiente hasta que el Master lo apruebe.');
     }
     const segLine = x => `<p class="text-xs text-sandText"><b class="text-jungleGlow">${x.tipo}</b> · ${esc(x.texto)} <span class="opacity-60">(${new Date(x.ts).toLocaleDateString('es-PY')})</span></p>`;
     function renderChap() {
@@ -1865,7 +1879,7 @@
       log('Anotó un seguimiento de ' + db.campamentistas[ci].name); renderChap();
     }
     function chapBlock() {
-      const caps = Object.values(db.capellanes);
+      const caps = capsOk();
       return `<h3 class="font-serif text-lg font-bold text-cream">Capellanes y seguimiento</h3><p class="text-xs text-sandText">${caps.map(c => esc(c.name) + ' (' + Object.values(db.asignaciones).filter(v => v === c.ci).length + ')').join(' · ')}</p><div class="max-h-96 overflow-y-auto space-y-2">` +
         Object.values(db.campamentistas).map(u => `<div class="${CARD} p-2.5 space-y-1"><div class="flex items-center justify-between gap-2"><b class="text-sm">${esc(u.name)}</b><select onchange="assign('${u.ci}',this.value)" class="${FIELD} !w-44"><option value="">Sin capellán</option>${caps.map(c => `<option value="${c.ci}" ${db.asignaciones[u.ci] === c.ci ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>${db.seguimientos.filter(x => x.camper === u.ci).map(segLine).join('')}</div>`).join('') + '</div>';
     }
@@ -1891,7 +1905,7 @@
     function masterGo(dest, pid) {
       if (dest === 'user') enterApp(pid);
       else if (dest === 'admin') { $('adminUser').value = 'Master'; $('adminPin').value = COMITE_PASS; handleAdminLogin(); }
-      else { $('staffUser').innerHTML = '<option value="Master">Master</option>'; $('staffPin').value = STAFF_PIN; handleStaffLogin(); }
+      else { $('staffUser').innerHTML = '<option value="Master">Master</option>'; handleStaffLogin(); }
       $('headerActions').insertAdjacentHTML('afterbegin', '<button onclick="backMaster()" class="px-3 py-1.5 mr-2 rounded-xl bg-alert text-jungleDeep text-xs font-extrabold">‹ Master</button>');
     }
     function backMaster() {
@@ -2023,7 +2037,7 @@
       openQR0(); const s = $('qrStatus'); if (s) s.insertAdjacentHTML('beforebegin', `<p class="text-[11px] font-bold text-amber-700">${d ? 'Día ' + d + ' · válido hoy hasta las 23:59' : 'Vista previa · no vale para asistencia'}</p>`);
     };
     handleStaffLogin = after(handleStaffLogin, () => {
-      if (session.mode !== 'staff') return; const c = getActiveCampForDate(); if (!c) return;
+      if (session.mode !== 'staff') return; const c = campStaff();
       staff.camp = c; staff.dia = [1, 2].find(x => attOpen(c, x)) || 1; $('staffCamp').value = c; $('staffDia').value = staff.dia; renderStaff();
     });
 
@@ -2129,7 +2143,7 @@
     }
     const chapAssign = chapBlock;
     chapBlock = function () {
-      const ss = solsOf(), caps = Object.values(db.capellanes);
+      const ss = solsOf(), caps = capsOk();
       const cards = caps.map(c => { const mine = db.solicitudes.filter(s => s.chap === c.ci), obs = mine.reduce((a, s) => a + s.obs.length, 0), seg = db.seguimientos.filter(x => x.chap === c.ci);
         const resp = mine.filter(s => s.respondedAt), avg = resp.length ? hrs(0, resp.reduce((a, s) => a + (new Date(s.respondedAt) - new Date(s.ts)), 0) / resp.length) : '—';
         return `<details class="${CARD} p-3"><summary class="cursor-pointer text-sm"><b class="text-cream">${esc(c.name)}</b> <span class="text-[11px] text-sandText/70">· ${mine.length} casos · ${obs} observaciones · resp. prom. ${avg}</span></summary><div class="space-y-2 mt-2">${mine.map(s => solCard(s, false)).join('') || '<p class="text-xs text-sandText/70">Sin casos.</p>'}${seg.map(x => `<p class="text-xs text-sandText"><b class="text-jungleGlow">${x.tipo}</b> · ${esc(db.campamentistas[x.camper].name)}: ${esc(x.texto)} <span class="opacity-60">(${new Date(x.ts).toLocaleDateString('es-PY')})</span></p>`).join('')}</div></details>`; }).join('');
@@ -2150,7 +2164,7 @@
     const COV0 = () => ({ empresas: [], sucursales: [], deptos: [], set: false });
     const covOf = c => c.cobertura || COV0();
     const covMatch = (c, u) => { const v = covOf(c); if (!v.set) return false; const co = !v.empresas.length || v.empresas.includes(u.company); const loc = (!v.sucursales.length && !v.deptos.length) || v.sucursales.includes(u.sucursal) || v.deptos.includes(u.dep); return co && loc; };
-    const chapOf = ci => { const a = db.asignaciones[ci]; if (a && db.capellanes[a]) return a; const u = db.campamentistas[ci], c = Object.values(db.capellanes).find(x => covMatch(x, u)); return c ? c.ci : null; };
+    const chapOf = ci => { const a = db.asignaciones[ci]; if (a && db.capellanes[a] && db.capellanes[a].ok) return a; const u = db.campamentistas[ci], c = capsOk().find(x => esDemo(x.ci) === esDemo(ci) && covMatch(x, u)); return c ? c.ci : null; };
     const infoU = u => `${esc(u.company)} · ${esc(u.sucursal)} / ${esc(u.dep)}`;
 
     // ---------- Acceso en dos pasos: contraseña -> elegir usuario ----------
@@ -2160,8 +2174,10 @@
       $('adminStep1').classList.add('hidden'); $('adminStep2').classList.remove('hidden');
     }
     function staffCheckPass() {
-      if ($('staffPin').value.trim() !== STAFF_PIN) return showToast('Contraseña incorrecta.');
-      const l = db.staff.filter(s => s.activo); if (!l.length) return showToast('Todavía no hay staff autorizado. Pedile al Master que te autorice.');
+      const campA = campStaff(), k = claveStaff(campA);
+      if (!k) return showToast('El Master todavía no creó la clave de este campamento.');
+      if ($('staffPin').value.trim() !== k) return showToast('Contraseña incorrecta.');
+      const l = db.staff.filter(s => s.activo && s.camp === campA); if (!l.length) return showToast('Todavía no hay staff autorizado. Pedile al Master que te autorice.');
       $('staffUser').innerHTML = l.map(s => `<option>${esc(s.name)}</option>`).join('') + '<option value="Master" hidden>Master</option>';
       $('staffStep1').classList.add('hidden'); $('staffStep2').classList.remove('hidden');
     }
@@ -2171,11 +2187,26 @@
     });
 
     // ---------- Registro del presente: quién lo dio ----------
+    let stCamp = 'CAMP1';
     function staffMasterHTML() {
-      const li = db.staff.map(s => `<div class="${CARD} p-2.5 flex items-center justify-between gap-2"><div><b class="text-sm">${esc(s.name)}</b><p class="text-[11px] text-sandText/70">${db.asist.filter(a => a.by === s.name).length} presentes registrados</p></div><button onclick="staffToggle('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold ${s.activo ? 'bg-firm text-jungleDeep' : 'bg-jungleDeep text-sandText border border-khaki/50'}">${s.activo ? 'Autorizado' : 'Sin autorizar'}</button></div>`).join('');
-      return `<div class="pt-3 border-t border-khaki/30 space-y-2"><h3 class="font-serif text-lg font-bold text-cream">Staff de asistencia</h3><p class="text-xs text-sandText/80">Solo el staff autorizado puede elegir su usuario y dar el presente. Cada presente queda con el nombre de quien lo registró.</p>${li || '<p class="text-xs text-sandText/70">Sin staff inscripto.</p>'}<div class="grid grid-cols-3 gap-2"><input id="stName" placeholder="Nombre y apellido" class="${FIELD} col-span-2"><button onclick="staffAdd()" class="${BIG}">Inscribir</button></div></div>`;
+      const li = db.staff.filter(x => x.camp === stCamp).map(x => `<div class="${CARD} p-2.5 flex items-center justify-between gap-2"><div><b class="text-sm">${esc(x.name)}</b><p class="text-[11px] text-sandText/70">${db.asist.filter(a => a.by === x.name).length} presentes registrados</p></div><button onclick="staffToggle('${x.id}')" class="${BT}">${x.activo ? 'Quitar autorización' : 'Autorizar'}</button></div>`).join('');
+      return `<div class="pt-3 border-t border-khaki/30 space-y-2"><h3 class="font-serif text-lg font-bold text-cream">Staff de asistencia</h3>
+        <select onchange="stCamp=this.value;renderMaster()" class="${FIELD}">${Object.entries(CAMP_META).map(([c, m]) => `<option value="${c}" ${c === stCamp ? 'selected' : ''}>${m.name}</option>`).join('')}</select>
+        <p class="text-sm text-sandText">Clave provisoria: <b class="text-jungleGlow">${esc(claveStaff(stCamp) || 'sin crear')}</b></p>
+        <div class="flex gap-2"><input id="stKey" placeholder="Clave (vacío = al azar)" class="${FIELD}"><button onclick="staffKey()" class="${BT}">Crear clave</button></div>
+        ${li || '<p class="text-xs text-sandText/70">Sin staff en este campamento.</p>'}
+        <div class="flex gap-2"><input id="stName" placeholder="Nombre del staff" class="${FIELD}"><button onclick="staffAdd()" class="${BT}">Agregar</button></div></div>`;
     }
-    function staffAdd() { const n = $('stName').value.trim(); if (!n) return showToast('Poné un nombre.'); if (db.staff.some(s => s.name.toLowerCase() === n.toLowerCase())) return showToast('Ya existe ese staff.'); db.staff.push({ id: 'ST' + Date.now(), name: n, ci: '', activo: false }); saveDB(); log('Inscribió al staff ' + n); renderMaster(); }
+    function staffKey() {
+      const k = $('stKey').value.trim() || String(100000 + Math.floor(Math.random() * 900000));
+      if (k.length < 4) return showToast('Usá al menos 4 caracteres.');
+      db.cfg['clave_' + stCamp] = k; saveDB(); log('Creó una nueva clave de staff para ' + CAMP_META[stCamp].name); renderMaster();
+    }
+    function staffAdd() {
+      const n = $('stName').value.trim(); if (!n) return showToast('Poné un nombre.');
+      if (db.staff.some(x => x.camp === stCamp && x.name.toLowerCase() === n.toLowerCase())) return showToast('Ya existe ese staff.');
+      db.staff.push({ id: 'ST' + Date.now(), name: n, camp: stCamp, activo: false }); saveDB(); log('Inscribió al staff ' + n); renderMaster();
+    }
     function staffToggle(id) { const s = db.staff.find(x => x.id === id); s.activo = !s.activo; saveDB(); log(`${s.activo ? 'Autorizó' : 'Quitó la autorización a'} ${s.name} para dar presente`); renderMaster(); }
     renderMaster = after(renderMaster, () => $('masterBody').insertAdjacentHTML('beforeend', staffMasterHTML()));
 
@@ -2258,7 +2289,7 @@
         <div class="space-y-2"><p class="text-[11px] font-extrabold uppercase text-jungleGlow">Lo que hizo</p>${mine.map(s => solCard(s, false)).join('') || '<p class="text-xs text-sandText/70">Sin casos.</p>'}${seg}${acts ? `<div class="pt-1"><p class="text-[10px] uppercase font-bold text-sandText/60">Actividad reciente</p>${acts}</div>` : ''}</div></div>`;
     }
     chapBlock = function () {
-      const caps = Object.values(db.capellanes); if (!db.capellanes[selChap]) selChap = '';
+      const caps = capsOk(); if (!db.capellanes[selChap]) selChap = '';
       const free = solsOf().filter(s => !s.chap).length;
       const cnt = c => db.solicitudes.filter(s => s.chap === c.ci).length;
       const ppl = [...new Set(admParts().map(p => p.ci))];
@@ -2425,7 +2456,7 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
   }
   const local = () => Object.entries(db).flatMap(([col, v]) => !v || typeof v !== 'object' ? [] :
     (Array.isArray(v) ? v.map(x => ({ col, id: idOf(x), data: x })) : Object.entries(v).map(([id, data]) => ({ col, id, data })))
-      .filter(r => !(r.id + JSON.stringify(r.data)).includes('1111111'))
+      .filter(r => !(r.id + JSON.stringify(r.data)).includes('1111111') && !esDemo(r.id + JSON.stringify(r.data)))
       .map(r => { if (r.col !== 'campamentistas') return r; const { pass, ...data } = r.data; return { ...r, data }; }));
   let busy = false;
   const guardar = () => { localStorage.setItem(SENT, JSON.stringify(sent)); localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); };
@@ -2483,7 +2514,7 @@ async function rpc(fn, args) {
 function conClave(original, idCI, idPass, registro) {
   return async function () {
     const ci = $(idCI).value.replace(/\D/g, ''), clave = $(idPass).value.trim();
-    if (!NUBE || ci === '1111111' || !ci || !clave) return original();
+    if (!NUBE || ci === '1111111' || esDemo(ci) || !ci || !clave) return original();
     try {
       let est = await rpc('estacas_ingresar', { p_ci: ci, p_clave: clave });
       if (est === 'nueva' && registro) {
@@ -2568,7 +2599,7 @@ const puedeAsignar = () => isMaster || (session?.mode === 'admin' && /^stephen/i
 const asignarLibre = assign;
 assign = (ci, chap) => puedeAsignar() ? asignarLibre(ci, chap) : showToast('Solo Stephen puede asignar capellanes.');
 chapBlock = function () {
-  const caps = Object.values(db.capellanes), cis = [...new Set(reales().map(p => p.ci))];
+  const caps = capsOk(), cis = [...new Set(reales().map(p => p.ci))];
   const filas = caps.map(c => {
     const mios = cis.filter(ci => chapOf(ci) === c.ci), sol = db.solicitudes.filter(s => s.chap === c.ci);
     const seg = mios.filter(ci => db.solicitudes.some(s => s.ci === ci && s.respondedAt) || db.seguimientos.some(s => s.ci === ci)).length;
@@ -2613,6 +2644,52 @@ handleRegister = async function () {
 // Inicialización
     renderInstall();
     renderEvents();
+
+// ================= Datos DEMO (solo en el dispositivo, hasta el 29/01/2027) =================
+function armarDemo() {
+  const N = ['Mateo','Lucas','Diego','Andrés','Pedro','Marcos','Elías','Javier','Hugo','Iván','Bruno'], A = ['Benítez','Franco','Acosta','Vera','Rojas','Silva','Torres','Ayala','Ortiz'];
+  const chaps = ['99900001','99900002','99900003','99900004'];
+  ['Pablo Ríos','Daniel Ortiz','Carlos Duarte','Julio Ferreira'].forEach((n, i) => db.capellanes[chaps[i]] = { ci: chaps[i], name: n + ' (demo)', email: '', phone: '+59598130000' + i, pass: '1234', ok: i < 3 });
+  const est = Object.keys(ESTADO), dias = Object.keys(DECISIONES);
+  ['CAMP1','CAMP2','CAMP3'].forEach((camp, c) => {
+    let n = 0;
+    [6,6,6,6,5,4].forEach((size, t) => { for (let m = 0; m < size; m++) {
+      const ci = String(99901000 + c * 100 + n), id = ci + '_' + camp, team = CAMP_META[camp].teams[34 + t];
+      db.campamentistas[ci] = { ci, pass: '1234', name: `${N[n % N.length]} ${A[(n + c) % A.length]} (demo)`, email: 'demo@ejemplo.com', company: COMPANIES[n % COMPANIES.length], sector: 'General', dep: 'General', sucursal: 'Asunción', primeraVez: n % 5 === 0, phone: '+595981' + ci.slice(2) };
+      db.participaciones.push({ id, ci, camp, team });
+      db.asignaciones[ci] = chaps[t % 3];
+      for (let d = 1; d <= 3; d++) if ((t + m + d) % 6) db.progreso[id + '_' + d] = { partId: id, day: d, lectura: true, devocional: true, desafio: true, answer: 'Respuesta de ejemplo.', completedAt: getDayDateStr(camp, d) + ((t + m) % 7 ? 'T08:15' : 'T23:40') };
+      if (n % 6) db.asist.push({ pid: id, dia: 1, ts: getDayDateStr(camp, 1) + 'T08:10:00', by: 'Ana (demo)' });
+      n++;
+    } });
+    ['Ana','Luis','Sofía'].forEach((s, i) => db.staff.push({ id: 'ST' + (99902000 + c * 10 + i), name: s + ' (demo)', camp, activo: true }));
+    const ci = String(99901000 + c * 100);
+    db.seguimientos.push({ camper: ci, chap: chaps[0], tipo: 'Curso', texto: 'Ejemplo: quiere hacer discipulado.', ts: new Date().toISOString() });
+    dias.slice(0, 1).forEach(d => DECISIONES[d].slice(0, 3).forEach((o, i) => {
+      const u = String(99901000 + c * 100 + i), ts = getDayDateStr(camp, +d) + 'T09:00:00';
+      db.solicitudes.push({ id: 'S' + u + i, ci: u, partId: u + '_' + camp, camp, day: +d, tipo: o.id, etiqueta: o.label, nota: '', ts, estado: est[i] || est[0], chap: i < 2 ? chaps[0] : null, obs: i ? [{ chap: chaps[0], texto: 'Ejemplo de seguimiento.', ts, estado: est[i] || est[0] }] : [], respondedAt: i ? ts : null });
+    }));
+  });
+}
+['asist','staff','seguimientos','solicitudes','participaciones','log'].forEach(k => db[k] = db[k] || []);
+['campamentistas','capellanes','asignaciones','progreso'].forEach(k => db[k] = db[k] || {});
+if (!demoOn()) {
+  Object.keys(db).forEach(k => {
+    if (k === 'cfg' || k === 'log' || !db[k] || typeof db[k] !== 'object') return;
+    if (Array.isArray(db[k])) db[k] = db[k].filter(x => !esDemo(JSON.stringify(x)));
+    else Object.keys(db[k]).forEach(i => { if (esDemo(i + JSON.stringify(db[k][i]))) delete db[k][i]; });
+  });
+  saveDB();
+} else {
+  if (!db.capellanes['99900001']) { armarDemo(); saveDB(); }
+  document.body.insertAdjacentHTML('afterbegin', '<p style="position:relative;z-index:50;text-align:center;font:700 11px sans-serif;background:#d9a441;color:#1b2412;padding:4px">MODO EJEMPLO · los datos (demo) se borran el 29/01</p>');
+}
+renderMaster = after(renderMaster, () => {
+  const pend = Object.values(db.capellanes).filter(c => !c.ok), ok = capsOk();
+  const fila = c => `<div class="${CARD} p-2.5 flex justify-between items-center gap-2"><b class="text-sm text-cream">${esc(c.name)}<span class="block text-[11px] text-sandText/70">CI ${c.ci}</span></b><button onclick="aprobarChap('${c.ci}')" class="${BT}">${c.ok ? 'Quitar acceso' : 'Aprobar'}</button></div>`;
+  $('masterBody').insertAdjacentHTML('afterbegin', `<div class="space-y-2"><h3 class="font-serif text-lg font-bold text-cream">Capellanes pendientes (${pend.length})</h3>${pend.map(fila).join('')}<details><summary class="text-sm font-bold text-jungleGlow">Aprobados (${ok.length})</summary>${ok.map(fila).join('')}</details></div>`);
+});
+function aprobarChap(ci) { const c = db.capellanes[ci]; c.ok = !c.ok; saveDB(); log(`${c.ok ? 'Aprobó' : 'Quitó el acceso'} al capellán ${c.name}`); renderMaster(); }
   </script>
 </body>
 </html>
