@@ -1659,8 +1659,8 @@
     
     // ---------- Eventos y Master ----------
     const MASTER_PIN = '7777';
-    const SUPABASE_URL = '';      // https://TU-PROYECTO.supabase.co
-    const SUPABASE_ANON_KEY = ''; // clave anon (pública)
+    const SUPABASE_URL = '';      // https://zvcvojzkxyfrtdhlzjfr.supabase.co/rest/v1/
+    const SUPABASE_ANON_KEY = ''; // sb_publishable_ytLseMDiaWPJH4lwYgbTxA_9H7IGNHt
     db.actividades = db.actividades || []; db.inscripciones = db.inscripciones || [];
     const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const allEvents = () => [{ id: 'apoyo', name: 'Apoyo educativo', on: !!db.cfg.apoyo }, ...db.actividades];
@@ -1801,7 +1801,7 @@
       if (!SUPABASE_URL) return;
       const el = $('gSave');
       try {
-        const r = await fetch(SUPABASE_URL + '/rest/v1/juego_puntajes', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(row) });
+        const r = await fetch(SUPABASE_URL + '/rest/v1/juego_puntajes', { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, ...(SUPABASE_ANON_KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + SUPABASE_ANON_KEY } : {}), 'Content-Type': 'application/json' }, body: JSON.stringify(row) });
         if (!r.ok) throw 0; el.textContent = 'Puntaje registrado.';
       } catch (e) { el.textContent = 'No se pudo enviar; quedó guardado en este dispositivo.'; }
     }
@@ -2411,7 +2411,7 @@ renderDevo = after(renderDevo, () => {
 if (SUPABASE_URL && SUPABASE_ANON_KEY) {
   const SENT = STORAGE_KEY + '_sent', CUR = STORAGE_KEY + '_cursor';
   const api = SUPABASE_URL + '/rest/v1/estacas_registros';
-  const head = { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
+  const head = { apikey: SUPABASE_ANON_KEY, ...(SUPABASE_ANON_KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + SUPABASE_ANON_KEY } : {}), 'Content-Type': 'application/json' };
   const idOf = x => String(x.id ?? (x.pid ? x.pid + '_' + x.dia : JSON.stringify(x)));
   let sent = JSON.parse(localStorage.getItem(SENT) || 'null');
   if (!sent) { // primera conexión: fuera los datos de demostración
@@ -2476,7 +2476,7 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
 // ================= Contraseñas privadas, recuperación y planilla =================
 const NUBE = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 async function rpc(fn, args) {
-  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, ...(SUPABASE_ANON_KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + SUPABASE_ANON_KEY } : {}), 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
