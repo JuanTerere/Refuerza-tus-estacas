@@ -1659,8 +1659,8 @@
     
     // ---------- Eventos y Master ----------
     const MASTER_PIN = '7777';
-    const SUPABASE_URL = '';      // https://zvcvojzkxyfrtdhlzjfr.supabase.co/rest/v1/
-    const SUPABASE_ANON_KEY = ''; // sb_publishable_ytLseMDiaWPJH4lwYgbTxA_9H7IGNHt
+    const SUPABASE_URL = 'https://zvcvojzkxyfrtdhlzjfr.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ytLseMDiaWPJH4lwYgbTxA_9H7IGNHt'; // clave publicable
     db.actividades = db.actividades || []; db.inscripciones = db.inscripciones || [];
     const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const allEvents = () => [{ id: 'apoyo', name: 'Apoyo educativo', on: !!db.cfg.apoyo }, ...db.actividades];
