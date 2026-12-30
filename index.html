@@ -2305,11 +2305,12 @@
     renderAdminV7 = function () { renderAdminV7_0(); $('adminV7').insertAdjacentHTML('afterbegin', inscHTML()); };
 
     // ================= v9: perfil abierto (vista previa) =================
-    // CI 1111111 / contraseña demo. Ve todo el contenido sin importar la fecha y NO cuenta en los números del Comité.
+    // CI 1111111 / contraseña 1234. Ve todo el contenido sin importar la fecha y NO cuenta en los números del Comité.
     const PREVIEW_CI = '1111111';
-    db.campamentistas[PREVIEW_CI] = db.campamentistas[PREVIEW_CI] || { ci: PREVIEW_CI, pass: 'demo', name: 'Perfil Abierto (vista previa)', email: '', company: 'Chacomer SAE', sector: 'Vista previa', dep: 'Vista previa', sucursal: 'Asunción', primeraVez: false, phone: '+595981000000', preview: true };
+    db.campamentistas[PREVIEW_CI] = db.campamentistas[PREVIEW_CI] || { ci: PREVIEW_CI, pass: '1234', name: 'Perfil Abierto (vista previa)', email: '', company: 'Chacomer SAE', sector: 'Vista previa', dep: 'Vista previa', sucursal: 'Asunción', primeraVez: false, phone: '+595981000000', preview: true };
     ['CAMP1', 'CAMP2', 'CAMP3'].forEach(c => { if (!db.participaciones.find(p => p.id === PREVIEW_CI + '_' + c)) db.participaciones.push({ id: PREVIEW_CI + '_' + c, ci: PREVIEW_CI, camp: c, team: null }); });
     saveDB();
+    db.campamentistas[PREVIEW_CI].pass = '1234';
     const isPreviewCI = ci => !!(db.campamentistas[ci] && db.campamentistas[ci].preview);
     const isPreview = () => { const p = session && session.mode === 'user' && db.participaciones.find(x => x.id === session.partId); return !!p && isPreviewCI(p.ci); };
     const isDayUnlocked0 = isDayUnlocked;
@@ -2684,6 +2685,13 @@ if (!demoOn()) {
   if (!db.capellanes['99900001']) { armarDemo(); saveDB(); }
   document.body.insertAdjacentHTML('afterbegin', '<p style="position:relative;z-index:50;text-align:center;font:700 11px sans-serif;background:#d9a441;color:#1b2412;padding:4px">MODO EJEMPLO · los datos (demo) se borran el 29/01</p>');
 }
+// Perfil abierto 1111111: acompañado por una carpa y un capellán de ejemplo
+db.participaciones.filter(p => p.ci === PREVIEW_CI).forEach(p => {
+  const t = CAMP_META[p.camp].teams[38];
+  if (demoOn() && !p.team) p.team = t; else if (!demoOn() && p.team === t) p.team = null;
+});
+if (demoOn() && !db.asignaciones[PREVIEW_CI]) db.asignaciones[PREVIEW_CI] = '99900001';
+saveDB();
 renderMaster = after(renderMaster, () => {
   const pend = Object.values(db.capellanes).filter(c => !c.ok), ok = capsOk();
   const fila = c => `<div class="${CARD} p-2.5 flex justify-between items-center gap-2"><b class="text-sm text-cream">${esc(c.name)}<span class="block text-[11px] text-sandText/70">CI ${c.ci}</span></b><button onclick="aprobarChap('${c.ci}')" class="${BT}">${c.ok ? 'Quitar acceso' : 'Aprobar'}</button></div>`;
