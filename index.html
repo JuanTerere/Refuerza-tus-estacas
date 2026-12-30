@@ -964,7 +964,7 @@
     }
 
     function handleAdminLogin() {
-      if (document.getElementById('adminPin').value.trim() !== COMITE_PASS) return showToast('Contraseña incorrecta.');
+      if (!isMaster && document.getElementById('adminPin').value.trim() !== COMITE_PASS) return showToast('Contraseña incorrecta.');
       committeeUser = $('adminUser').value;
       session = { mode: 'admin', partId: null, activeDay: 1 };
       document.getElementById('viewAuth').classList.add('hidden');
@@ -1932,7 +1932,7 @@
 
     // ================= v7: fecha real, comité por usuario, filtros, decisiones y capellanes =================
     const COMITE = ['Thomas', 'Gabriela', 'Santiago', 'Stephen', 'Jorge', 'Michael'];
-    const COMITE_PASS = '2026';
+    let COMITE_PASS = null; // se verifica en Supabase
     let committeeUser = '';
     const todayStr = () => simNowStr.slice(0, 10);
     const fmtDT = ts => new Date(ts).toLocaleString('es-PY', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -2532,6 +2532,83 @@ function exportAcampantes() {
 renderMaster = after(renderMaster, () => {
   $('masterBody').insertAdjacentHTML('beforeend', `<div class="tactical-card rounded-2xl p-4 space-y-2 mt-3"><b class="text-sm text-cream">Recuperar contraseña</b><input id="rcCI" inputmode="numeric" placeholder="CI del acampante" class="px-3 py-2 rounded-xl border border-khaki/50 bg-jungleDeep/85 text-cream text-sm w-full"><button onclick="resetClave()" class="w-full py-2 rounded-xl bg-olive text-cream font-bold text-sm">Generar contraseña temporal</button><p id="rcOut" class="text-sm font-bold text-firm" role="status"></p><button onclick="exportAcampantes()" class="w-full py-2 rounded-xl bg-olive text-cream font-bold text-sm">Descargar planilla de acampantes</button></div>`);
 });
+
+// ================= Comité: listas con botón Ver =================
+const BT = 'px-4 py-2 rounded-xl bg-olive text-cream font-bold text-xs';
+const V = { pend: { day: 1 }, resp: {}, perf: false, caps: false };
+const reales = () => db.participaciones.filter(p => p.ci !== '1111111' && db.campamentistas[p.ci]);
+const pasa = (p, f) => { const u = db.campamentistas[p.ci]; return (!f.camp || p.camp === f.camp) && (!f.co || u.company === f.co) && (!f.dep || u.dep === f.dep); };
+function selV(k, c, todos, ops) { return `<select onchange="V.${k}.${c}=this.value;listasComite()" class="${FIELD} !w-auto"><option value="">${todos}</option>${ops.map(([v, l]) => `<option value="${esc(String(v))}" ${String(V[k][c]) === String(v) ? 'selected' : ''}>${esc(String(l))}</option>`).join('')}</select>`; }
+function listaV(k, titulo) {
+  const f = V[k], uniq = c => [...new Set(Object.values(db.campamentistas).map(u => u[c]).filter(Boolean))].sort().map(x => [x, x]);
+  let items;
+  if (k === 'pend') items = reales().filter(p => pasa(p, f)).flatMap(p => DAYS.filter(d => (!f.day || d.day === +f.day) && isDayUnlocked(p.camp, d.day) && !isStakeCompleted(p.id, d.day)).map(d => ({ p, d: d.day })));
+  else items = Object.values(db.progreso).filter(r => r.completedAt && (!f.day || r.day === +f.day)).map(r => ({ r, p: reales().find(x => x.id === r.partId), d: r.day })).filter(x => x.p && pasa(x.p, f)).sort((a, b) => b.r.completedAt.localeCompare(a.r.completedAt));
+  let cuerpo = '';
+  if (f.open) cuerpo = `<div class="flex flex-wrap gap-2">${selV(k, 'camp', 'Todos los campamentos', Object.entries(CAMP_META).map(([c, m]) => [c, m.name]))}${selV(k, 'day', 'Todos los días', DAYS.map(d => [d.day, 'Día ' + d.day]))}${selV(k, 'co', 'Todas las empresas', uniq('company'))}${selV(k, 'dep', 'Todos los departamentos', uniq('dep'))}</div><div class="max-h-96 overflow-y-auto space-y-2">${items.slice(0, 200).map(({ p, r, d }) => { const u = db.campamentistas[p.ci]; return `<div class="${CARD} p-2.5 text-xs text-sandText"><b class="text-cream">${esc(u.name)}</b> · ${esc(CAMP_META[p.camp].name)} · ${esc(p.team || 'Sin carpa')} · Día ${d}<br>${esc(u.company || '')} / ${esc(u.dep || '')}<div>${r ? ansHTML(r) : `<a class="font-bold text-jungleGlow" target="_blank" href="${waLink(u.phone, `¡Hola ${u.name.split(' ')[0]}! Te animamos a completar el día ${d}.`)}">Animar por WhatsApp</a>`}</div></div>`; }).join('') || '<p class="text-xs text-sandText/70">Sin resultados.</p>'}</div>${items.length > 200 ? '<p class="text-xs text-alert">Se muestran 200. Usá los filtros.</p>' : ''}`;
+  return `<div class="rounded-2xl bg-jungleDeep/75 border border-khaki/30 p-4 space-y-2.5"><div class="flex justify-between items-center gap-2"><h3 class="text-xs uppercase font-bold text-cream">${titulo} <span class="text-jungleGlow">(${items.length})</span></h3><button class="${BT}" onclick="V.${k}.open=!V.${k}.open;listasComite()">${f.open ? 'Ocultar' : 'Ver'}</button></div>${cuerpo}</div>`;
+}
+function listasComite() {
+  let el = $('comiteListas');
+  if (!el) {
+    $('adminExtras').insertAdjacentHTML('beforebegin', '<div id="comiteListas" class="space-y-4"></div>');
+    el = $('comiteListas');
+    ['adminPendingBody', 'adminAnswersBody'].forEach(i => $(i).closest('.rounded-2xl').classList.add('hidden'));
+  }
+  el.innerHTML = listaV('pend', 'Estacas pendientes') + listaV('resp', 'Últimas respuestas de control');
+}
+renderAdmin = after(renderAdmin, () => listasComite());
+
+const refrescar = () => session.mode === 'admin' ? renderAdminV7() : renderMaster();
+const perfCompleto = perfHTML;
+perfHTML = () => `<div class="tactical-card rounded-3xl p-4 flex justify-between items-center gap-2"><h2 class="font-serif text-lg font-bold text-cream">Rendimiento</h2><button class="${BT}" onclick="V.perf=!V.perf;refrescar()">${V.perf ? 'Ocultar' : 'Ver'}</button></div>` + (V.perf ? perfCompleto() : '');
+
+// ================= Capellanes: indicadores y asignación =================
+const puedeAsignar = () => isMaster || (session?.mode === 'admin' && /^stephen/i.test(committeeUser));
+const asignarLibre = assign;
+assign = (ci, chap) => puedeAsignar() ? asignarLibre(ci, chap) : showToast('Solo Stephen puede asignar capellanes.');
+chapBlock = function () {
+  const caps = Object.values(db.capellanes), cis = [...new Set(reales().map(p => p.ci))];
+  const filas = caps.map(c => {
+    const mios = cis.filter(ci => chapOf(ci) === c.ci), sol = db.solicitudes.filter(s => s.chap === c.ci);
+    const seg = mios.filter(ci => db.solicitudes.some(s => s.ci === ci && s.respondedAt) || db.seguimientos.some(s => s.ci === ci)).length;
+    const n = (v, l) => `<span class="text-center"><b class="block text-base text-cream">${v}</b><span class="text-[9px] uppercase text-sandText/70">${l}</span></span>`;
+    return `<div class="${CARD} p-3 space-y-2"><button onclick="chapSel('${c.ci}')" class="font-bold text-sm text-cream">${esc(c.name)} ›</button><div class="grid grid-cols-4 gap-1">${n(mios.length, 'Asignados')}${n(sol.length, 'Solicitudes')}${n(sol.filter(s => s.respondedAt).length, 'Respuestas')}${n((mios.length ? Math.round(seg / mios.length * 100) : 0) + '%', 'Seguimiento')}</div></div>`;
+  }).join('');
+  const lista = !V.caps ? '' : `<div class="max-h-96 overflow-y-auto space-y-2">${cis.map(ci => { const a = chapOf(ci); return `<div class="${CARD} p-2.5 flex justify-between items-center gap-2 text-sm"><b class="text-cream">${esc(db.campamentistas[ci].name)}</b>${puedeAsignar() ? `<select onchange="assign('${ci}',this.value)" class="${FIELD} !w-auto"><option value="">Sin asignar</option>${caps.map(c => `<option value="${c.ci}" ${a === c.ci ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : `<span class="text-xs text-sandText">${a ? esc(db.capellanes[a].name) : 'Sin asignar'}</span>`}</div>`; }).join('')}</div>`;
+  return `<h3 class="font-serif text-lg font-bold text-cream">Capellanes y seguimientos</h3>${selChap && db.capellanes[selChap] ? `<button class="${BT}" onclick="chapSel('')">‹ Todos</button>${chapDetail(db.capellanes[selChap])}` : filas || '<p class="text-xs text-sandText/70">Todavía no hay capellanes.</p>'}<div class="flex justify-between items-center gap-2 pt-2"><h3 class="font-serif text-base font-bold text-cream">Campamentistas y su capellán (${cis.length})</h3><button class="${BT}" onclick="V.caps=!V.caps;refrescar()">${V.caps ? 'Ocultar' : 'Ver'}</button></div>${lista}`;
+};
+
+// ================= Clave del comité verificada en el servidor =================
+const pasoComite = adminCheckPass;
+adminCheckPass = async function () {
+  const clave = $('adminPin').value.trim();
+  try { if (!(await rpc('estacas_comite', { p_clave: clave }))) return showToast('Contraseña incorrecta.'); }
+  catch (e) { return showToast('No se pudo verificar la contraseña.'); }
+  COMITE_PASS = clave; pasoComite();
+};
+
+// ================= WhatsApp: +595 y ayuda del capellán =================
+let extranjero = false;
+$('regPhone').value = '+595 ';
+$('regPhone').insertAdjacentHTML('afterend', `<button type="button" onclick="ayudaTel()" class="${BT} mt-1">Ayuda</button><div id="ayudaTel"></div>`);
+function ayudaTel(r) {
+  const R = { sin: 'Todos tenemos un celular: anotá el número de uno de tus padres.', ext: 'Anotá tu número acá, completo y con el código de tu país.', corp: 'Sí, siempre y cuando lo tengas a mano siempre.' };
+  if (r) { extranjero = r === 'ext'; $('regPhone').value = extranjero ? '+' : '+595 '; }
+  const op = (k, l) => `<button type="button" onclick="ayudaTel('${k}')" class="${BT} block w-full text-left">${l}</button>`;
+  $('ayudaTel').innerHTML = `<div class="${CARD} p-2 mt-2 flex items-end gap-2"><img src="${AVATAR}" alt="Capellán" class="w-16"><div class="flex-1 space-y-1"><p class="text-sm font-bold text-cream" role="status">${r ? R[r] : '¿En qué te puedo ayudar?'}</p>${op('sin', 'No tengo celular')}${op('ext', 'Tengo número extranjero')}${op('corp', '¿Puedo anotar el corporativo?')}</div></div>`;
+}
+const registrar = handleRegister;
+handleRegister = async function () {
+  const campo = $('regPhone'), escrito = campo.value, ci = $('regCI').value.replace(/\D/g, ''), d = escrito.replace(/\D/g, '');
+  const local = d.replace(/^595/, '');
+  if (local.length < 7) return showToast('Completá tu número de WhatsApp.');
+  campo.value = local;
+  await registrar();
+  campo.value = escrito;
+  const u = db.campamentistas[ci];
+  if (u && extranjero) { u.phone = '+' + d; saveDB(); }
+};
 
 // Inicialización
     renderInstall();
