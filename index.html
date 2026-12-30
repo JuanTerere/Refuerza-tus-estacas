@@ -1870,7 +1870,7 @@
         Object.values(db.campamentistas).map(u => `<div class="${CARD} p-2.5 space-y-1"><div class="flex items-center justify-between gap-2"><b class="text-sm">${esc(u.name)}</b><select onchange="assign('${u.ci}',this.value)" class="${FIELD} !w-44"><option value="">Sin capellán</option>${caps.map(c => `<option value="${c.ci}" ${db.asignaciones[u.ci] === c.ci ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>${db.seguimientos.filter(x => x.camper === u.ci).map(segLine).join('')}</div>`).join('') + '</div>';
     }
     function assign(ci, chap) {
-      if (chap) db.asignaciones[ci] = chap; else delete db.asignaciones[ci];
+      if (chap) db.asignaciones[ci] = chap; else db.asignaciones[ci] = '';
       log(`Asignó ${db.campamentistas[ci].name} a ${chap ? db.capellanes[chap].name : 'nadie'}`);
       if (session.mode === 'admin') $('adminChap').innerHTML = chapBlock(); else renderMaster();
     }
@@ -2425,7 +2425,8 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
   }
   const local = () => Object.entries(db).flatMap(([col, v]) => !v || typeof v !== 'object' ? [] :
     (Array.isArray(v) ? v.map(x => ({ col, id: idOf(x), data: x })) : Object.entries(v).map(([id, data]) => ({ col, id, data })))
-      .filter(r => !(r.id + JSON.stringify(r.data)).includes('1111111')));
+      .filter(r => !(r.id + JSON.stringify(r.data)).includes('1111111'))
+      .map(r => { if (r.col !== 'campamentistas') return r; const { pass, ...data } = r.data; return { ...r, data }; }));
   let busy = false;
   const guardar = () => { localStorage.setItem(SENT, JSON.stringify(sent)); localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); };
   async function push() {
@@ -2471,6 +2472,66 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
   saveDB = after(saveDB, () => setTimeout(sync, 500));
   sync(); setInterval(sync, 20000);
 }
+
+// ================= Contraseñas privadas, recuperación y planilla =================
+const NUBE = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+async function rpc(fn, args) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function conClave(original, idCI, idPass, registro) {
+  return async function () {
+    const ci = $(idCI).value.replace(/\D/g, ''), clave = $(idPass).value.trim();
+    if (!NUBE || ci === '1111111' || !ci || !clave) return original();
+    try {
+      let est = await rpc('estacas_ingresar', { p_ci: ci, p_clave: clave });
+      if (est === 'nueva' && registro) {
+        if (clave.length < 6) return showToast('La contraseña necesita al menos 6 caracteres.');
+        est = await rpc('estacas_crear_clave', { p_ci: ci, p_clave: clave });
+      }
+      if (est === 'bloqueado') return showToast('Demasiados intentos. Esperá 15 minutos.');
+      if (est === 'temporal') {
+        const nueva = (prompt('Elegí tu nueva contraseña (mínimo 6 caracteres):') || '').trim();
+        if (nueva.length < 6 || !(await rpc('estacas_cambiar_clave', { p_ci: ci, p_actual: clave, p_nueva: nueva }))) return showToast('No se cambió la contraseña.');
+        $(idPass).value = nueva;
+      } else if (est !== 'ok') return showToast('CI o contraseña incorrectos.');
+      if (db.campamentistas[ci]) db.campamentistas[ci].pass = $(idPass).value.trim();
+      original();
+      if (db.campamentistas[ci]) { delete db.campamentistas[ci].pass; saveDB(); }
+    } catch (e) { showToast('Sin conexión. Probá de nuevo.'); }
+  };
+}
+handleLogin = conClave(handleLogin, 'loginCI', 'loginPass', false);
+handleRegister = conClave(handleRegister, 'regCI', 'regPass', true);
+
+async function resetClave() {
+  const ci = $('rcCI').value.replace(/\D/g, ''), u = db.campamentistas[ci];
+  if (!u) return showToast('No hay un perfil con ese CI.');
+  if (!confirm(`¿Restablecer la contraseña de ${u.name}?`)) return;
+  const temp = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+  if (NUBE) {
+    const pin = prompt('PIN de recuperación (el que definiste en Supabase):');
+    if (!pin) return;
+    try { if (!(await rpc('estacas_resetear', { p_ci: ci, p_pin: pin, p_nueva: temp }))) return showToast('PIN incorrecto.'); }
+    catch (e) { return showToast('No se pudo restablecer.'); }
+  } else { u.pass = temp; saveDB(); }
+  log('Restableció la contraseña de ' + u.name);
+  $('rcOut').textContent = `${u.name}: contraseña temporal ${temp}`;
+}
+function exportAcampantes() {
+  const q = t => '"' + String(t ?? '').replace(/^[=@]/, "'$&").replace(/"/g, '""') + '"';
+  const filas = db.participaciones.filter(p => p.ci !== '1111111' && db.campamentistas[p.ci]).map(p => {
+    const u = db.campamentistas[p.ci], c = chapOf(p.ci);
+    let dias = 0; for (let d = 1; d <= 10; d++) if (isStakeCompleted(p.id, d)) dias++;
+    return [CAMP_META[p.camp].name, p.team || 'Sin carpa', p.ci, u.name, u.company, u.sucursal, u.dep, u.email, u.phone, u.primeraVez ? 'Sí' : 'No', c ? db.capellanes[c].name : 'Sin asignar', dias].map(q).join(';');
+  });
+  const csv = ['Campamento;Carpa;CI;Nombre;Empresa;Sucursal;Departamento;Email;WhatsApp;Primera vez;Capellán;Días completados', ...filas].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'acampantes.csv'; a.click();
+}
+renderMaster = after(renderMaster, () => {
+  $('masterBody').insertAdjacentHTML('beforeend', `<div class="tactical-card rounded-2xl p-4 space-y-2 mt-3"><b class="text-sm text-cream">Recuperar contraseña</b><input id="rcCI" inputmode="numeric" placeholder="CI del acampante" class="px-3 py-2 rounded-xl border border-khaki/50 bg-jungleDeep/85 text-cream text-sm w-full"><button onclick="resetClave()" class="w-full py-2 rounded-xl bg-olive text-cream font-bold text-sm">Generar contraseña temporal</button><p id="rcOut" class="text-sm font-bold text-firm" role="status"></p><button onclick="exportAcampantes()" class="w-full py-2 rounded-xl bg-olive text-cream font-bold text-sm">Descargar planilla de acampantes</button></div>`);
+});
 
 // Inicialización
     renderInstall();
